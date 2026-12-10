@@ -31,62 +31,94 @@
 }
 
 .star, .city-light {
-  width: 0.22cqw;
   aspect-ratio: 1;
-  border-radius: 50%;
-  background: #e8dfff;
-  box-shadow: 0 0 0.45cqw 0.13cqw #c8b3fb7a;
-  animation: twinkle 6.4s var(--delay) ease-in-out infinite;
+  animation: twinkle 4.6s var(--delay) ease-in-out infinite;
 }
 
-.star:nth-child(3n) { animation-duration: 7.6s; }
+.star {
+  width: clamp(4.5px, 0.68cqw, 9px);
+  filter: drop-shadow(0 0 3px #d5bdff);
+}
+
+.star::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #f7eeff;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+}
+
+.star:nth-child(3n) { animation-duration: 5.7s; }
+.star:nth-child(3n + 2) { width: clamp(3.5px, 0.48cqw, 6px); }
 
 .city-light {
-  width: 0.26cqw;
+  width: clamp(2px, 0.32cqw, 4px);
+  border-radius: 50%;
   background: #ffda98;
   box-shadow: 0 0 0.52cqw 0.15cqw #feb5699c;
-  animation-duration: 8.6s;
+  animation-duration: 6.8s;
 }
 
 @keyframes twinkle {
-  0%, 100% { opacity: 0.04; transform: scale(0.84); }
-  42% { opacity: 0.8; transform: scale(1.13); }
-  62% { opacity: 0.35; transform: scale(0.95); }
+  0%, 100% { opacity: 0.12; transform: scale(0.65); }
+  42% { opacity: 0.96; transform: scale(1.26); }
+  67% { opacity: 0.42; transform: scale(0.89); }
+}
+
+.shooting-star {
+  --x: 83%;
+  --y: 12%;
+  width: clamp(24px, 6cqw, 74px);
+  height: clamp(1.5px, 0.18cqw, 2.4px);
+  border-radius: 50%;
+  background: linear-gradient(90deg, #fffdfa, #e0cfff 14%, #c7a9ff77 45%, transparent);
+  filter: drop-shadow(0 0 3px #e5cfff99);
+  transform-origin: left center;
+  animation: shooting-star 9s -0.55s linear infinite;
+}
+
+@keyframes shooting-star {
+  0%, 8% { opacity: 0; transform: translate(0, 0) rotate(-23deg) scaleX(0.55); }
+  14% { opacity: 0.9; }
+  22% { opacity: 0.7; }
+  29%, 100% { opacity: 0; transform: translate(-13cqw, 5.5cqw) rotate(-23deg) scaleX(1); }
 }
 
 .forest-light {
-  --x: 65%;
-  --y: 3%;
-  width: 35%;
-  height: 43%;
-  background: radial-gradient(ellipse at 74% 27%, #ffe1a04d, transparent 70%);
+  --x: 57%;
+  --y: 1%;
+  width: 45%;
+  height: 49%;
+  background: radial-gradient(ellipse at 71% 28%, #ffe1a072, transparent 70%);
   mix-blend-mode: screen;
-  animation: forest-light 13s ease-in-out infinite alternate;
+  animation: forest-light 8s ease-in-out infinite alternate;
 }
 
 @keyframes forest-light {
-  from { opacity: 0.15; transform: translateX(0); }
-  to { opacity: 0.5; transform: translateX(-3cqw); }
+  from { opacity: 0.22; transform: translateX(0); }
+  to { opacity: 0.64; transform: translateX(-7cqw); }
 }
 
 .leaf {
-  width: 0.56cqw;
-  height: 0.25cqw;
-  border-radius: 80% 12%;
-  background: #cbd58a;
-  box-shadow: 0 0 0.14cqw #d6de9a;
-  animation: drift 17s var(--delay) linear infinite;
+  width: clamp(7px, 1.18cqw, 14px);
+  height: clamp(3.5px, 0.58cqw, 7px);
+  border-radius: 82% 13%;
+  background: linear-gradient(151deg, #ece897 6%, #c1cc68 48%, #839548 53%, #a9bb5d 100%);
+  box-shadow: 0 1px 3px #2c210dc7;
+  animation: drift 9.4s var(--delay) linear infinite;
 }
 
-.leaf:nth-child(2n) { animation-duration: 21s; }
-.leaf:nth-child(3n) { background: #e0b364; }
+.leaf:nth-child(2n) { animation-duration: 11.3s; }
+.leaf:nth-child(3n) {
+  background: linear-gradient(151deg, #f8d992 8%, #dfa65b 48%, #a26932 53%, #d39549 100%);
+}
 
 @keyframes drift {
-  0%, 12% { opacity: 0; transform: translate(0, 0) rotate(14deg); }
-  31% { opacity: 0.5; transform: translate(2.9cqw, 1.1cqw) rotate(-38deg); }
-  55% { opacity: 0.62; transform: translate(6.5cqw, 2cqw) rotate(64deg); }
-  76% { opacity: 0.32; transform: translate(9.8cqw, 4.9cqw) rotate(139deg); }
-  94%, 100% { opacity: 0; transform: translate(13.3cqw, 6.4cqw) rotate(174deg); }
+  0%, 8% { opacity: 0; transform: translate(0, 0) rotate(14deg); }
+  26% { opacity: 0.88; transform: translate(3.8cqw, 1.2cqw) rotate(-34deg); }
+  51% { opacity: 0.97; transform: translate(8.7cqw, 0.2cqw) rotate(59deg); }
+  75% { opacity: 0.83; transform: translate(13.5cqw, 3.8cqw) rotate(137deg); }
+  96%, 100% { opacity: 0; transform: translate(18cqw, 6.4cqw) rotate(184deg); }
 }
 
 .rain-streak {
