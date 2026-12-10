@@ -20,9 +20,22 @@
   <main class="hero">
     <div class="shell hero-inner">
       <h1>Coming <em>soon.</em></h1>
+      <fieldset class="mood-switch">
+        <legend>Reading mood</legend>
+        <div class="mood-options">
+          <input type="radio" name="mood" id="mood-starlit" value="starlit" checked>
+          <label for="mood-starlit"><span aria-hidden="true">☾</span>Starlit</label>
+          <input type="radio" name="mood" id="mood-woodland" value="woodland">
+          <label for="mood-woodland"><span aria-hidden="true">✧</span>Woodland</label>
+          <input type="radio" name="mood" id="mood-rainy" value="rainy">
+          <label for="mood-rainy"><span aria-hidden="true">☂</span>Rainy</label>
+        </div>
+      </fieldset>
     </div>
     <div class="hero-art" aria-hidden="true">
       <img src="assets/starlit.webp" alt="" width="1536" height="1024" fetchpriority="high">
+      <img class="alternate-scene woodland-scene" src="assets/woodland.webp" alt="" width="1536" height="1024" decoding="async" fetchpriority="low">
+      <img class="alternate-scene rainy-scene" src="assets/rain.webp" alt="" width="1536" height="1024" decoding="async" fetchpriority="low">
     </div>
   </main>
 </body>

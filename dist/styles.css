@@ -14,12 +14,27 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: "DM Sans";
+  src: url("assets/dm-sans.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@property --background {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #17121b;
+}
+
 :root {
   color-scheme: dark;
   --background: #17121b;
   --text: #fcf1e4;
   --gold: #e8bd89;
   --serif: "Cormorant Garamond", Georgia, serif;
+  --sans: "DM Sans", system-ui, sans-serif;
   --gutter: clamp(1.375rem, 5.2vw, 5.5rem);
 }
 
@@ -34,6 +49,19 @@ body {
   background: var(--background);
   color: var(--text);
   font-family: var(--serif);
+  transition: --background 500ms ease;
+}
+
+body:has(#mood-woodland:checked) {
+  --background: #191b15;
+  --gold: #dbc692;
+  --mood-position: 100%;
+}
+
+body:has(#mood-rainy:checked) {
+  --background: #151a25;
+  --gold: #c4d2ec;
+  --mood-position: 200%;
 }
 
 .shell {
@@ -112,6 +140,73 @@ h1 em {
   display: block;
   color: var(--gold);
   font-weight: 500;
+  transition: color 500ms ease;
+}
+
+.mood-switch {
+  width: min(100%, 20.25rem);
+  min-width: 0;
+  margin: clamp(1.7rem, 3.2vw, 2.7rem) 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.mood-switch legend,
+.mood-switch input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.mood-options {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 0.28rem;
+  border: 1px solid #fff3e13a;
+  border-radius: 999px;
+  background: #100d18b3;
+  backdrop-filter: blur(0.7rem);
+}
+
+.mood-options::before {
+  content: "";
+  position: absolute;
+  inset: 0.28rem auto 0.28rem 0.28rem;
+  width: calc((100% - 0.56rem) / 3);
+  border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent);
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--gold) 18%, #1d1720);
+  box-shadow: 0 2px 6px #0f0b1790;
+  transform: translateX(var(--mood-position, 0%));
+  transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1), background-color 500ms ease, border-color 500ms ease;
+}
+
+.mood-options label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 2.75rem;
+  border-radius: 999px;
+  color: #d3cad6;
+  cursor: pointer;
+  font: 600 0.875rem/1.2 var(--sans);
+  transition: color 200ms ease;
+}
+
+.mood-options label span { font: 1rem/1 Georgia, serif; }
+.mood-options label:hover { color: var(--text); }
+.mood-options input:checked + label { color: var(--gold); }
+.mood-options input:focus-visible + label {
+  outline: 2px solid var(--text);
+  outline-offset: -2px;
 }
 
 .hero-art {
@@ -128,13 +223,21 @@ h1 em {
   object-position: center;
 }
 
+.alternate-scene {
+  opacity: 0;
+  transition: opacity 680ms ease;
+}
+
+.hero:has(#mood-woodland:checked) .woodland-scene,
+.hero:has(#mood-rainy:checked) .rainy-scene { opacity: 1; }
+
 .hero-art::after {
   content: "";
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(90deg, var(--background), #17121bea 10%, #17121bc0 21%, #17121b4d 39%, transparent 58%),
-    linear-gradient(0deg, #17121b6b, transparent 26%);
+    linear-gradient(90deg, var(--background), color-mix(in srgb, var(--background) 92%, transparent) 10%, color-mix(in srgb, var(--background) 75%, transparent) 21%, color-mix(in srgb, var(--background) 30%, transparent) 39%, transparent 58%),
+    linear-gradient(0deg, color-mix(in srgb, var(--background) 42%, transparent), transparent 26%);
 }
 
 @media (max-width: 42rem) {
@@ -145,6 +248,12 @@ h1 em {
   .hero-art { position: relative; inset: auto; }
   .hero-art img { object-position: 70% center; }
   .hero-art::after {
-    background: linear-gradient(180deg, var(--background), transparent 25%, transparent 73%, #17121b9e);
+    background: linear-gradient(180deg, var(--background), transparent 25%, transparent 73%, color-mix(in srgb, var(--background) 62%, transparent));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body, h1 em, .mood-options::before, .mood-options label, .alternate-scene {
+    transition: none;
   }
 }
