@@ -8,6 +8,7 @@
   <title>Cozy Reading Corner | Coming Soon</title>
   <link rel="icon" href="assets/mark.png" type="image/png">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="ambient.css">
 </head>
 <body>
   <header class="site-header">
@@ -33,10 +34,68 @@
       </fieldset>
     </div>
     <div class="hero-art" aria-hidden="true">
-      <img src="assets/starlit.webp" alt="" width="1536" height="1024" fetchpriority="high">
-      <img class="alternate-scene woodland-scene" src="assets/woodland.webp" alt="" width="1536" height="1024" decoding="async" fetchpriority="low">
-      <img class="alternate-scene rainy-scene" src="assets/rain.webp" alt="" width="1536" height="1024" decoding="async" fetchpriority="low">
+      <div class="art-frame">
+        <img src="assets/starlit.webp" alt="" width="1536" height="1024" fetchpriority="high">
+        <img class="alternate-scene woodland-scene" src="assets/woodland.webp" alt="" width="1536" height="1024" decoding="async" fetchpriority="low">
+        <img class="alternate-scene rainy-scene" src="assets/rain.webp" alt="" width="1536" height="1024" decoding="async" fetchpriority="low">
+
+        <div class="ambient-effects">
+          <div class="window-effects starlit-effects">
+            <span class="star" style="--x: 65.8%; --y: 5.4%; --delay: -2.2s"></span>
+            <span class="star" style="--x: 72.8%; --y: 10.8%; --delay: -5.3s"></span>
+            <span class="star" style="--x: 80.4%; --y: 20.6%; --delay: -1.6s"></span>
+            <span class="star" style="--x: 88.5%; --y: 9.3%; --delay: -3.1s"></span>
+            <span class="star" style="--x: 56.9%; --y: 16.8%; --delay: -4.7s"></span>
+            <span class="star" style="--x: 90.1%; --y: 17.4%; --delay: -0.8s"></span>
+            <span class="star" style="--x: 63.1%; --y: 22.2%; --delay: -2.5s"></span>
+            <span class="star" style="--x: 75.4%; --y: 4.2%; --delay: -4.4s"></span>
+            <span class="city-light" style="--x: 75.8%; --y: 47.4%; --delay: -3.2s"></span>
+            <span class="city-light" style="--x: 63.7%; --y: 49.8%; --delay: -0.5s"></span>
+            <span class="city-light" style="--x: 87.4%; --y: 42.8%; --delay: -6.1s"></span>
+            <span class="city-light" style="--x: 72.7%; --y: 52.1%; --delay: -3.8s"></span>
+          </div>
+
+          <div class="window-effects woodland-effects">
+            <span class="forest-light"></span>
+            <span class="leaf" style="--x: 59%; --y: 17%; --delay: -8s"></span>
+            <span class="leaf" style="--x: 76%; --y: 21%; --delay: -14s"></span>
+            <span class="leaf" style="--x: 82%; --y: 32%; --delay: -2s"></span>
+            <span class="leaf" style="--x: 57%; --y: 34%; --delay: -18s"></span>
+            <span class="leaf" style="--x: 72%; --y: 10%; --delay: -5s"></span>
+          </div>
+
+          <div class="window-effects rainy-effects">
+            <span class="rain-streak" style="--x: 48%; --y: 19%; --delay: -0.7s"></span>
+            <span class="rain-streak" style="--x: 46%; --y: 36%; --delay: -1.2s"></span>
+            <span class="rain-streak" style="--x: 52%; --y: 6%; --delay: -0.4s"></span>
+            <span class="rain-streak" style="--x: 53%; --y: 28%; --delay: -1.5s"></span>
+            <span class="rain-streak" style="--x: 57%; --y: 17%; --delay: -0.2s"></span>
+            <span class="rain-streak" style="--x: 59%; --y: 35%; --delay: -0.9s"></span>
+            <span class="rain-streak" style="--x: 62%; --y: -3%; --delay: -1s"></span>
+            <span class="rain-streak" style="--x: 64%; --y: 29%; --delay: -0.6s"></span>
+            <span class="rain-streak" style="--x: 68%; --y: 14%; --delay: -1.6s"></span>
+            <span class="rain-streak" style="--x: 69%; --y: 39%; --delay: -0.3s"></span>
+            <span class="rain-streak" style="--x: 72%; --y: 2%; --delay: -0.9s"></span>
+            <span class="rain-streak" style="--x: 74%; --y: 28%; --delay: -1.3s"></span>
+            <span class="rain-streak" style="--x: 76%; --y: 8%; --delay: -0.4s"></span>
+            <span class="rain-streak" style="--x: 78%; --y: 36%; --delay: -0.7s"></span>
+            <span class="rain-streak" style="--x: 81%; --y: 13%; --delay: -1.4s"></span>
+            <span class="rain-streak" style="--x: 84%; --y: 33%; --delay: -0.2s"></span>
+            <span class="rain-streak" style="--x: 86%; --y: 4%; --delay: -0.6s"></span>
+            <span class="rain-streak" style="--x: 88%; --y: 26%; --delay: -1.2s"></span>
+            <span class="rain-streak" style="--x: 90%; --y: 18%; --delay: -0.3s"></span>
+            <span class="rain-streak" style="--x: 92%; --y: 35%; --delay: -1.7s"></span>
+            <span class="rain-streak" style="--x: 94%; --y: 21%; --delay: -1s"></span>
+            <span class="rain-streak" style="--x: 96%; --y: 31%; --delay: -0.8s"></span>
+          </div>
+
+          <span class="candle-light"></span>
+          <span class="candle-flame"></span>
+        </div>
+      </div>
     </div>
+    <input class="motion-control" type="checkbox" id="pause-motion" aria-label="Pause background motion">
+    <label class="motion-button" for="pause-motion" title="Pause background motion"></label>
   </main>
 </body>
 </html>

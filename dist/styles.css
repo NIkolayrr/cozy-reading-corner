@@ -210,17 +210,28 @@ h1 em {
 }
 
 .hero-art {
+  container-type: size;
   position: absolute;
   z-index: -1;
   inset: 0 0 0 17%;
+  overflow: hidden;
 }
 
-.hero-art img {
+.art-frame {
+  container-type: inline-size;
   position: absolute;
+  left: var(--art-position, 50%);
+  top: 50%;
+  width: max(100cqw, 150cqh);
+  aspect-ratio: 3 / 2;
+  transform: translate(calc(-1 * var(--art-position, 50%)), -50%);
+}
+
+.art-frame img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: center;
 }
 
 .alternate-scene {
@@ -240,13 +251,16 @@ h1 em {
     linear-gradient(0deg, color-mix(in srgb, var(--background) 42%, transparent), transparent 26%);
 }
 
+@media (orientation: portrait) {
+  .hero-art { --art-position: 61%; }
+}
+
 @media (max-width: 42rem) {
   .header-inner { min-height: 4rem; font-size: 1.4rem; }
   .hero { display: grid; grid-template-rows: auto minmax(17rem, 1fr); align-items: stretch; }
   .hero-inner { padding-block: 3rem 1.35rem; }
   h1 { font-size: clamp(4.5rem, 16vw, 6.55rem); }
-  .hero-art { position: relative; inset: auto; }
-  .hero-art img { object-position: 70% center; }
+  .hero-art { --art-position: 70%; position: relative; inset: auto; }
   .hero-art::after {
     background: linear-gradient(180deg, var(--background), transparent 25%, transparent 73%, color-mix(in srgb, var(--background) 62%, transparent));
   }
