@@ -3,9 +3,6 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
-    paths:
-      - /**
-      - .github/workflows/pages.yml
   workflow_dispatch:
 
 concurrency:
@@ -30,7 +27,7 @@ jobs:
       - name: Upload the static site
         uses: actions/upload-pages-artifact@v4
         with:
-          path: dist
+          path: '.'
       - name: Deploy the site
         id: deployment
         uses: actions/deploy-pages@v4
