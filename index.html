@@ -9,6 +9,8 @@
   <link rel="icon" href="assets/mark.png" type="image/png">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="ambient.css">
+  <link rel="stylesheet" href="reading-timer.css">
+  <script src="reading-timer.js" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -32,6 +34,16 @@
           <label for="mood-rainy"><span aria-hidden="true">☂</span>Rainy</label>
         </div>
       </fieldset>
+      <form class="reading-timer" id="reading-timer">
+        <label for="reading-minutes">Reading timer<span class="reading-timer-unit"> in minutes</span></label>
+        <div class="reading-timer-controls">
+          <div class="reading-timer-duration">
+            <input id="reading-minutes" name="minutes" type="number" min="1" max="180" step="1" value="25" required>
+            <span aria-hidden="true">min</span>
+          </div>
+          <button type="submit" id="start-reading" class="reading-button" aria-haspopup="dialog">Start reading</button>
+        </div>
+      </form>
     </div>
     <div class="hero-art" aria-hidden="true">
       <div class="art-frame">
@@ -101,6 +113,21 @@
     </div>
     <input class="motion-control" type="checkbox" id="pause-motion" aria-label="Pause background motion">
     <label class="motion-button" for="pause-motion" title="Pause background motion"></label>
+
+    <dialog class="reading-session" id="reading-session" aria-labelledby="reading-session-title">
+      <button class="reading-session-close" id="reading-session-close" type="button">End session</button>
+      <div class="shell reading-session-inner">
+        <div class="reading-session-content">
+          <p class="reading-session-mood" id="reading-session-mood"></p>
+          <h2 id="reading-session-title">Reading timer</h2>
+          <p class="reading-session-time" id="reading-session-time" role="timer" aria-label="Time remaining"></p>
+          <progress class="reading-session-progress" id="reading-session-progress" aria-label="Reading session progress" value="0"></progress>
+          <p class="reading-session-status" id="reading-session-status" role="status"></p>
+          <button class="reading-button reading-button-secondary" id="reading-session-pause" type="button" autofocus>Pause</button>
+          <button class="reading-button" id="reading-session-done" type="button" hidden>Done</button>
+        </div>
+      </div>
+    </dialog>
   </main>
 </body>
 </html>
