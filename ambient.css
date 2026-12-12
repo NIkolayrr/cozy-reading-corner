@@ -234,7 +234,8 @@
   transform: translateX(0.06rem);
 }
 
-.hero:has(#pause-motion:checked) .ambient-effects span { animation-play-state: paused; }
+.hero:has(.motion-control:checked) .ambient-effects span,
+.hero:has(.reading-session[open]) > .hero-art .ambient-effects span { animation-play-state: paused; }
 
 @media (prefers-reduced-motion: reduce) {
   .ambient-effects, .motion-control, .motion-button { display: none; }

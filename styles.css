@@ -28,6 +28,12 @@
   initial-value: #17121b;
 }
 
+@property --gold {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #e8bd89;
+}
+
 :root {
   color-scheme: dark;
   --background: #17121b;
@@ -40,6 +46,10 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 
+#root { display: contents; }
+
+.route-content { display: grid; min-width: 0; }
+
 body {
   display: grid;
   grid-template-rows: auto 1fr;
@@ -49,7 +59,7 @@ body {
   background: var(--background);
   color: var(--text);
   font-family: var(--serif);
-  transition: --background 500ms ease;
+  transition: --background 500ms ease, --gold 500ms ease, --library-glow 500ms ease;
 }
 
 body:has(#mood-woodland:checked) {
@@ -90,9 +100,10 @@ body:has(#mood-rainy:checked) {
   text-decoration: none;
 }
 
-.site-nav { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.site-nav { isolation: isolate; display: flex; flex-wrap: wrap; gap: 0.35rem; }
 
 .site-nav a {
+  position: relative;
   display: flex;
   align-items: center;
   min-height: 2.75rem;
@@ -104,11 +115,31 @@ body:has(#mood-rainy:checked) {
   text-decoration: none;
 }
 
-.site-nav a:hover,
-.site-nav a[aria-current="page"] {
+.site-nav a:hover:not([aria-current="page"]) {
   border-color: #fff3e13a;
   background: #100d18a6;
+}
+
+.site-nav a:is(:hover, [aria-current="page"]) {
   color: var(--gold);
+}
+
+.site-nav-indicator {
+  position: absolute;
+  z-index: -1;
+  inset: -1px;
+  border: 1px solid #fff3e13a;
+  border-radius: inherit;
+  background: #100d18a6;
+  pointer-events: none;
+}
+
+.progress-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: left center;
+  background: var(--gold);
 }
 
 :is(.site-brand, .site-nav a):focus-visible {
@@ -359,6 +390,17 @@ h1 em {
   }
 
   .hero-inner { padding-block-start: calc(6.5rem + env(safe-area-inset-top)); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.site-nav a, .reading-button, .reading-session-close, .motion-button, .reading-book-link,
+    .library-button, .current-reading-book, .catalog-result, .book-rating-stars label) {
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, scale 140ms ease;
+  }
+
+  :is(.reading-button, .reading-session-close, .motion-button, .library-button, .current-reading-book, .catalog-result):active:not(:disabled) {
+    scale: 0.985;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

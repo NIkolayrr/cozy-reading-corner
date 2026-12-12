@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>My Bookshelf | Cozy Reading Corner</title>
+  <script>
+    const bookshelf = new URL('./', window.location.href);
+    bookshelf.hash = '/bookshelf' + window.location.search;
+    window.location.replace(bookshelf);
+  </script>
+</head>
+<body>
+  <a href="./#/bookshelf">Open My Bookshelf</a>
+</body>
+</html>
