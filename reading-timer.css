@@ -4,7 +4,8 @@
   font: 600 0.875rem/1.3 var(--sans);
 }
 
-.reading-timer-unit {
+.reading-timer-unit,
+.reading-session-time-value {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -129,7 +130,51 @@ body:has(.reading-session[open]) { overflow: hidden; }
   margin: 0.5rem 0 0.95rem;
   font: 400 clamp(3rem, 12vw, 6.5rem)/1 var(--sans);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.07em;
+}
+
+.reading-session-digits {
+  display: flex;
+  block-size: 1em;
+}
+
+.reading-session-digits:has(.reading-session-digit:nth-child(7)) {
+  font-size: min(1em, 5.5rem);
+}
+
+.reading-session-digit {
+  position: relative;
+  flex: 0 0 1ch;
+  overflow: hidden;
+  text-align: center;
+}
+
+.reading-session-digit[data-digit=":"] { flex-basis: 0.24em; }
+
+.reading-session-digit::before,
+.reading-session-digit::after {
+  position: absolute;
+  inset: 0;
+}
+
+.reading-session-digit::after { content: attr(data-digit); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .reading-session-digit[data-previous]::before {
+    content: attr(data-previous);
+    animation: reading-digit-out 260ms ease both;
+  }
+
+  .reading-session-digit[data-previous]::after {
+    animation: reading-digit-in 260ms ease both;
+  }
+}
+
+@keyframes reading-digit-out {
+  to { opacity: 0; transform: translateY(-0.3em); }
+}
+
+@keyframes reading-digit-in {
+  from { opacity: 0; transform: translateY(0.3em); }
 }
 
 .reading-session-progress {

@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="ambient.css">
   <link rel="stylesheet" href="reading-timer.css">
+  <script src="analytics.js" defer></script>
   <script src="reading-timer.js" defer></script>
 </head>
 <body>
@@ -120,7 +121,10 @@
         <div class="reading-session-content">
           <p class="reading-session-mood" id="reading-session-mood"></p>
           <h2 id="reading-session-title">Reading timer</h2>
-          <p class="reading-session-time" id="reading-session-time" role="timer" aria-label="Time remaining"></p>
+          <p class="reading-session-time" id="reading-session-time" role="timer" aria-label="Time remaining">
+            <span class="reading-session-time-value" id="reading-session-time-value"></span>
+            <span class="reading-session-digits" id="reading-session-digits" aria-hidden="true"></span>
+          </p>
           <progress class="reading-session-progress" id="reading-session-progress" aria-label="Reading session progress" value="0"></progress>
           <p class="reading-session-status" id="reading-session-status" role="status"></p>
           <button class="reading-button reading-button-secondary" id="reading-session-pause" type="button" autofocus>Pause</button>
