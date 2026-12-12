@@ -79,6 +79,7 @@ body:has(.reading-session[open]) { overflow: hidden; }
   inset: 0;
   width: 100%;
   height: 100%;
+  height: 100dvh;
   max-width: none;
   max-height: none;
   margin: 0;
@@ -160,7 +161,7 @@ body:has(.reading-session[open]) { overflow: hidden; }
 .reading-session-close {
   position: absolute;
   z-index: 1;
-  top: max(1rem, env(safe-area-inset-top));
+  top: calc(1rem + env(safe-area-inset-top));
   right: max(var(--gutter), env(safe-area-inset-right));
 }
 
@@ -180,6 +181,8 @@ body:has(.reading-session[open]) { overflow: hidden; }
 .reading-session .reading-button { min-width: 6rem; }
 
 @media (max-width: 42rem) and (orientation: portrait) {
+  .reading-session .hero-art { --art-position: 76%; }
+
   .reading-session .hero-art::after {
     background: linear-gradient(180deg, #100d184d, transparent 26%, color-mix(in srgb, var(--background) 87%, transparent) 70%, var(--background));
   }
@@ -188,4 +191,12 @@ body:has(.reading-session[open]) { overflow: hidden; }
     align-self: end;
     padding-bottom: max(5rem, calc(env(safe-area-inset-bottom) + 4.5rem));
   }
+}
+
+@media (orientation: landscape) and (max-width: 64rem) and (max-height: 31rem) {
+  .reading-session-inner {
+    padding-block: calc(3.25rem + env(safe-area-inset-top)) calc(1.35rem + env(safe-area-inset-bottom));
+  }
+
+  .reading-session-time { font-size: clamp(3rem, 9.5vw, 4.75rem); }
 }

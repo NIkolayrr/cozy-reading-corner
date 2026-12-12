@@ -199,7 +199,7 @@
 .motion-button {
   position: absolute;
   right: max(calc((100vw - 82.5rem) / 2), var(--gutter));
-  bottom: clamp(0.85rem, 2.4vw, 1.7rem);
+  bottom: max(clamp(0.85rem, 2.4vw, 1.7rem), calc(env(safe-area-inset-bottom) + 0.75rem));
   display: grid;
   place-items: center;
   width: 2.75rem;
