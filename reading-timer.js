@@ -9,10 +9,23 @@ const sessionStatus = document.querySelector("#reading-session-status");
 const pauseButton = document.querySelector("#reading-session-pause");
 const endButton = document.querySelector("#reading-session-close");
 const doneButton = document.querySelector("#reading-session-done");
+const readingBookLink = document.querySelector("#reading-book-link");
+const sessionBookTitle = document.querySelector("#reading-session-book");
+const sessionBookForm = document.querySelector("#session-book-progress");
+const sessionBookFeedback = document.querySelector("#session-book-feedback");
 const moodArtwork = document.querySelector(".hero-art");
 const motionControl = document.querySelector("#pause-motion");
 const motionButton = document.querySelector(".motion-button");
 const pageTitle = document.title;
+const bookForTimer = readingLibrary.getBook(new URLSearchParams(location.search).get("book"));
+
+if (bookForTimer) {
+  readingBookLink.href = `bookshelf.html?${new URLSearchParams({ book: bookForTimer.id })}`;
+  readingBookLink.textContent = `Reading ${bookForTimer.title}`;
+  readingBookLink.hidden = false;
+  sessionBookTitle.textContent = bookForTimer.title;
+  sessionBookTitle.hidden = false;
+}
 
 let remainingMs = 0;
 let deadline = null;
@@ -120,6 +133,13 @@ function renderTimer() {
   pauseButton.hidden = true;
   endButton.hidden = true;
   doneButton.hidden = false;
+
+  const book = bookForTimer && readingLibrary.getBook(bookForTimer.id);
+  if (book) {
+    readingLibrary.preparePageInput(sessionBookForm.elements.page, book);
+    sessionBookForm.hidden = false;
+  }
+
   if (moveFocus) doneButton.focus({ preventScroll: true });
   playCompletionChime();
   trackReadingEvent("reading_timer_completed", sessionAnalyticsParameters);
@@ -148,6 +168,8 @@ timerForm.addEventListener("submit", (event) => {
   pauseButton.hidden = false;
   endButton.hidden = false;
   doneButton.hidden = true;
+  sessionBookForm.hidden = true;
+  sessionBookFeedback.textContent = "";
 
   session.prepend(moodArtwork);
   session.append(motionControl, motionButton);
@@ -178,6 +200,18 @@ pauseButton.addEventListener("click", () => {
 
 endButton.addEventListener("click", () => session.close());
 doneButton.addEventListener("click", () => session.close());
+
+sessionBookForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (!bookForTimer) return;
+
+  try {
+    const book = readingLibrary.setPage(bookForTimer.id, sessionBookForm.elements.page.valueAsNumber);
+    sessionBookFeedback.textContent = `Saved page ${book.page}.`;
+  } catch (error) {
+    sessionBookFeedback.textContent = error.name === "Error" ? error.message : "Couldn’t save your progress in this browser.";
+  }
+});
 
 session.addEventListener("close", () => {
   window.clearTimeout(nextTick);

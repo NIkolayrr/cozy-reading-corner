@@ -11,13 +11,20 @@
   <link rel="stylesheet" href="ambient.css">
   <link rel="stylesheet" href="reading-timer.css">
   <script src="analytics.js" defer></script>
+  <script src="library-store.js" defer></script>
   <script src="reading-timer.js" defer></script>
 </head>
 <body>
   <header class="site-header">
     <div class="shell header-inner">
-      <span class="book-mark" aria-hidden="true"><span class="spark"></span></span>
-      <span>Cozy Reading Corner</span>
+      <a class="site-brand" href="index.html">
+        <span class="book-mark" aria-hidden="true"><span class="spark"></span></span>
+        <span>Cozy Reading Corner</span>
+      </a>
+      <nav class="site-nav" aria-label="Main">
+        <a href="index.html" aria-current="page">Reading Room</a>
+        <a href="bookshelf.html">My Bookshelf</a>
+      </nav>
     </div>
   </header>
 
@@ -36,6 +43,7 @@
         </div>
       </fieldset>
       <form class="reading-timer" id="reading-timer">
+        <a class="reading-book-link" id="reading-book-link" hidden></a>
         <label for="reading-minutes">Reading timer<span class="reading-timer-unit"> in minutes</span></label>
         <div class="reading-timer-controls">
           <div class="reading-timer-duration">
@@ -121,12 +129,21 @@
         <div class="reading-session-content">
           <p class="reading-session-mood" id="reading-session-mood"></p>
           <h2 id="reading-session-title">Reading timer</h2>
+          <p class="reading-session-book" id="reading-session-book" hidden></p>
           <p class="reading-session-time" id="reading-session-time" role="timer" aria-label="Time remaining">
             <span class="reading-session-time-value" id="reading-session-time-value"></span>
             <span class="reading-session-digits" id="reading-session-digits" aria-hidden="true"></span>
           </p>
           <progress class="reading-session-progress" id="reading-session-progress" aria-label="Reading session progress" value="0"></progress>
           <p class="reading-session-status" id="reading-session-status" role="status"></p>
+          <form class="session-book-progress" id="session-book-progress" hidden>
+            <label for="session-book-page">Current page</label>
+            <div class="session-book-progress-controls">
+              <input id="session-book-page" type="number" name="page" min="0" step="1" required>
+              <button class="reading-button reading-button-secondary" type="submit">Save page</button>
+            </div>
+            <p class="session-book-feedback" id="session-book-feedback" role="status"></p>
+          </form>
           <button class="reading-button reading-button-secondary" id="reading-session-pause" type="button" autofocus>Pause</button>
           <button class="reading-button" id="reading-session-done" type="button" hidden>Done</button>
         </div>

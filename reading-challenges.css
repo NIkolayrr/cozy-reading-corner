@@ -1,0 +1,77 @@
+.kept-challenge {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1.15rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid #e8bd8966;
+  border-radius: 0.65rem;
+  background: #261e29;
+}
+
+.kept-challenge[hidden] { display: none; }
+.kept-challenge h2 { margin: 0; color: var(--gold); font: 600 1.45rem/1.1 var(--serif); }
+.kept-challenge p { margin: 0.25rem 0 0; font: 500 0.875rem/1.45 var(--sans); }
+
+.challenge-stage {
+  width: min(100%, 16rem);
+  margin: 1.2rem auto 1.35rem;
+  perspective: 55rem;
+}
+
+.challenge-card {
+  position: relative;
+  display: grid;
+  min-height: 19rem;
+  transform-style: preserve-3d;
+}
+
+.challenge-front,
+.challenge-back {
+  position: relative;
+  grid-area: 1 / 1;
+  display: grid;
+  place-content: center;
+  padding: 1.4rem;
+  border: 1px solid #b58757;
+  border-radius: 0.7rem;
+  box-shadow: 0 0.65rem 1.25rem #100d18a8;
+  backface-visibility: hidden;
+  text-align: center;
+}
+
+.challenge-front {
+  gap: 0.55rem;
+  background:
+    radial-gradient(ellipse at 50% 20%, #5b373f, transparent 70%),
+    #2d202b;
+  color: #fff1dd;
+}
+
+.challenge-front::after,
+.challenge-back::after {
+  position: absolute;
+  inset: 0.4rem;
+  border: 1px solid #ecc38966;
+  border-radius: 0.42rem;
+  content: "";
+  pointer-events: none;
+}
+
+.challenge-card-mark { color: var(--gold); font: 1.85rem/1 var(--serif); }
+.challenge-front h3 { margin: 0; font: 600 clamp(1.7rem, 6vw, 2.15rem)/0.98 var(--serif); }
+.challenge-front p { max-width: 24ch; margin: 0 auto; font: 500 0.925rem/1.4 var(--sans); }
+
+.challenge-back {
+  background:
+    linear-gradient(#20131a44, #20131ac4),
+    url("assets/book-jackets.webp") 100% 100% / 300% 200% no-repeat,
+    #392634;
+  color: var(--gold);
+  font: 3.5rem/1 var(--serif);
+  pointer-events: none;
+  transform: rotateY(180deg);
+}
+
+.challenge-actions { justify-content: center; }

@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#17121b">
+  <title>My Bookshelf | Cozy Reading Corner</title>
+  <link rel="icon" href="assets/mark.png" type="image/png">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="bookshelf.css">
+  <link rel="stylesheet" href="reading-challenges.css">
+  <script src="analytics.js" defer></script>
+  <script src="library-store.js" defer></script>
+  <script src="book-catalog.js" defer></script>
+  <script src="bookshelf.js" defer></script>
+  <script src="reading-recommendations.js" defer></script>
+  <script src="reading-challenges.js" defer></script>
+</head>
+<body class="library-page">
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="site-brand" href="index.html">
+        <span class="book-mark" aria-hidden="true"><span class="spark"></span></span>
+        <span>Cozy Reading Corner</span>
+      </a>
+      <nav class="site-nav" aria-label="Main">
+        <a href="index.html">Reading Room</a>
+        <a href="bookshelf.html" aria-current="page">My Bookshelf</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell library">
+    <div class="library-heading">
+      <div>
+        <h1>My <em>bookshelf</em></h1>
+        <p id="book-count" class="library-count"></p>
+        <div class="library-form-actions library-heading-actions">
+          <button class="library-button library-button-primary" id="add-book" type="button" aria-haspopup="dialog">Add a book</button>
+          <button class="library-button" id="draw-reading-challenge" type="button" aria-haspopup="dialog">Draw a challenge</button>
+        </div>
+      </div>
+    </div>
+
+    <aside class="kept-challenge" id="kept-challenge" aria-label="Current reading challenge" hidden>
+      <div>
+        <h2 id="kept-challenge-title"></h2>
+        <p id="kept-challenge-prompt"></p>
+      </div>
+      <button class="library-button" id="clear-reading-challenge" type="button" aria-label="Clear reading challenge">Clear</button>
+    </aside>
+
+    <section class="current-reading" id="current-reading" aria-labelledby="current-reading-title" hidden>
+      <div class="current-reading-heading">
+        <h2 id="current-reading-title">Currently reading</h2>
+        <p class="current-reading-theme" role="status"></p>
+      </div>
+      <ul class="current-reading-books"></ul>
+    </section>
+
+    <div class="library-navigation">
+      <div class="library-views" id="library-views" role="group" aria-label="Bookshelf views">
+        <button class="library-button" type="button" data-library-view="all" aria-pressed="true" aria-controls="shelf-view">All books</button>
+        <button class="library-button" type="button" data-library-view="favorites" aria-pressed="false" aria-controls="shelf-view">Favorites</button>
+        <button class="library-button" type="button" data-library-view="five-stars" aria-pressed="false" aria-controls="shelf-view">5 stars</button>
+        <button class="library-button" type="button" data-library-view="for-you" aria-pressed="false" aria-controls="recommendations">For You</button>
+      </div>
+      <div class="shelf-toolbar" id="shelf-toolbar">
+        <button class="library-button" id="arrange-books" type="button" aria-pressed="false" disabled>Arrange</button>
+        <div class="shelf-move-actions" id="shelf-move-actions" hidden>
+          <span id="selected-book-name"></span>
+          <button class="library-button" id="move-book-left" type="button">Move left</button>
+          <button class="library-button" id="move-book-right" type="button">Move right</button>
+        </div>
+      </div>
+    </div>
+
+    <p class="library-feedback" id="library-feedback" role="status"></p>
+    <div id="shelf-view">
+      <div class="bookshelves" id="bookshelves">
+        <section class="bookshelf" aria-labelledby="tbr-shelf-heading">
+          <div class="bookshelf-heading">
+            <h2 id="tbr-shelf-heading">To be read</h2>
+            <button class="library-button" id="pick-next-book" type="button" aria-haspopup="dialog" aria-controls="book-dialog" disabled>Pick my next read</button>
+          </div>
+          <ul class="shelf-books" data-shelf="tbr" aria-labelledby="tbr-shelf-heading"></ul>
+        </section>
+        <section class="bookshelf" aria-labelledby="read-shelf-heading">
+          <div class="bookshelf-heading"><h2 id="read-shelf-heading">Read</h2></div>
+          <ul class="shelf-books" data-shelf="read" aria-labelledby="read-shelf-heading"></ul>
+        </section>
+      </div>
+    </div>
+
+    <section class="recommendations" id="recommendations" aria-labelledby="recommendations-title" hidden>
+      <div class="recommendations-heading">
+        <h2 id="recommendations-title">For You</h2>
+        <button class="library-button library-button-primary" id="find-recommendations" type="button">Find books</button>
+      </div>
+      <p class="library-feedback" id="recommendations-feedback" role="status"></p>
+      <ul class="catalog-results recommendations-list" id="recommended-books" aria-label="Recommended books"></ul>
+      <p class="catalog-credit" id="recommendations-credit" hidden>Book data and covers from <a href="https://openlibrary.org/" target="_blank" rel="noopener">Open Library</a></p>
+    </section>
+  </main>
+
+  <template id="current-reading-template">
+    <li>
+      <button class="current-reading-book" type="button" aria-haspopup="dialog" aria-controls="book-dialog">
+        <span class="current-reading-cover" aria-hidden="true"></span>
+        <span class="current-reading-copy">
+          <strong class="current-reading-name"></strong>
+          <span class="current-reading-progress"></span>
+          <span class="current-reading-meter" aria-hidden="true" hidden></span>
+        </span>
+        <span class="current-reading-action">Update progress</span>
+      </button>
+    </li>
+  </template>
+
+  <template id="shelf-book-template">
+    <li class="shelf-book">
+      <button class="book-spine" type="button">
+        <span class="book-spine-title"></span>
+        <span class="book-spine-mark" aria-hidden="true">✧</span>
+      </button>
+    </li>
+  </template>
+
+  <template id="catalog-book-template">
+    <li>
+      <button class="catalog-result" type="button">
+        <span class="catalog-cover" aria-hidden="true"><span>✧</span><img alt="" width="42" height="58" loading="lazy" hidden></span>
+        <span class="catalog-result-copy"><strong class="catalog-result-title"></strong><span class="catalog-result-meta"></span></span>
+        <span class="catalog-result-action" aria-hidden="true"></span>
+      </button>
+    </li>
+  </template>
+
+  <dialog class="library-dialog" id="add-book-dialog" aria-labelledby="add-book-heading">
+    <div class="library-dialog-heading">
+      <h2 id="add-book-heading">Add a book</h2>
+      <button class="library-button" type="button" data-close>Close</button>
+    </div>
+    <div id="book-catalog">
+      <form class="library-form catalog-search" id="book-search-form">
+        <label>Title, author, or ISBN<input name="query" type="search" maxlength="180" required autofocus></label>
+        <button class="library-button library-button-primary" type="submit">Search</button>
+      </form>
+      <div class="library-form-actions catalog-actions">
+        <button class="library-button" id="suggest-books" type="button">Suggest from my shelf</button>
+        <button class="library-button" id="add-book-manually" type="button">Add manually</button>
+      </div>
+      <p class="library-feedback" id="catalog-feedback" role="status"></p>
+      <ul class="catalog-results" id="catalog-results" aria-label="Book results"></ul>
+      <p class="catalog-credit" id="catalog-credit" hidden>Book data and covers from <a href="https://openlibrary.org/" target="_blank" rel="noopener">Open Library</a></p>
+    </div>
+    <form class="library-form" id="add-book-form" hidden>
+      <label>Title<input name="title" type="text" maxlength="240" required></label>
+      <label>Author <span>(optional)</span><input name="author" type="text" maxlength="160"></label>
+      <div class="library-form-row">
+        <label>Total pages <span>(optional)</span><input name="totalPages" type="number" min="1" step="1"></label>
+        <label>Genre<select name="genre"><option value="">Automatic</option></select></label>
+      </div>
+      <label class="library-checkbox"><input name="favorite" type="checkbox"> Add to Favorites</label>
+      <p class="library-feedback" id="add-book-feedback" role="alert"></p>
+      <div class="library-form-actions">
+        <button class="library-button" id="back-to-catalog" type="button">Back to search</button>
+        <button class="library-button library-button-primary" type="submit">Save book</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="library-dialog" id="book-dialog" aria-labelledby="book-title">
+    <div class="library-dialog-heading">
+      <div>
+        <h2 id="book-title"></h2>
+        <p class="book-author" id="book-author"></p>
+      </div>
+      <button class="library-button" type="button" data-close>Close</button>
+    </div>
+    <p class="book-community-rating" hidden><a id="book-community-rating" target="_blank" rel="noopener"></a></p>
+    <p id="book-page-summary" class="book-page-summary"></p>
+    <progress class="book-progress" id="book-progress" aria-label="Pages read" hidden></progress>
+    <form class="library-form" id="book-progress-form">
+      <div class="library-form-row">
+        <label>Current page<input name="page" type="number" min="0" step="1" required></label>
+        <label>Reading status<select name="readingStatus"><option value="tbr">To be read</option><option value="reading">Reading</option><option value="read">Read</option></select></label>
+      </div>
+      <label>Genre<select name="genre"><option value="">Automatic</option></select></label>
+      <fieldset class="book-rating">
+        <legend>Your rating</legend>
+        <div class="book-rating-actions">
+          <div class="book-rating-stars">
+            <label><input type="radio" name="rating" value="1" aria-label="1 star"><span aria-hidden="true">★</span></label>
+            <label><input type="radio" name="rating" value="2" aria-label="2 stars"><span aria-hidden="true">★</span></label>
+            <label><input type="radio" name="rating" value="3" aria-label="3 stars"><span aria-hidden="true">★</span></label>
+            <label><input type="radio" name="rating" value="4" aria-label="4 stars"><span aria-hidden="true">★</span></label>
+            <label><input type="radio" name="rating" value="5" aria-label="5 stars"><span aria-hidden="true">★</span></label>
+          </div>
+          <button class="library-button" id="clear-book-rating" type="button" hidden>Clear rating</button>
+        </div>
+      </fieldset>
+      <p class="library-feedback" id="book-progress-feedback" role="status"></p>
+      <div class="library-form-actions">
+        <button class="library-button library-button-primary" type="submit">Save page</button>
+        <button class="library-button" id="finish-book" type="button" hidden>Mark as finished</button>
+        <a class="library-button" id="read-shelf-book" href="index.html">Start reading</a>
+        <button class="library-button" id="favorite-book" type="button" aria-pressed="false">Favorite</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="library-dialog challenge-dialog" id="reading-challenge-dialog" aria-labelledby="reading-challenge-heading">
+    <div class="library-dialog-heading">
+      <h2 id="reading-challenge-heading">Your next read</h2>
+      <button class="library-button" id="close-reading-challenge" type="button">Close</button>
+    </div>
+    <div class="challenge-stage">
+      <div class="challenge-card" id="challenge-card">
+        <div class="challenge-front" aria-live="polite" aria-atomic="true">
+          <span class="challenge-card-mark" aria-hidden="true">✧</span>
+          <h3 id="reading-challenge-title"></h3>
+          <p id="reading-challenge-prompt"></p>
+        </div>
+        <div class="challenge-back" aria-hidden="true"><span>✧</span></div>
+      </div>
+    </div>
+    <div class="library-form-actions challenge-actions">
+      <button class="library-button" id="draw-another-challenge" type="button">Draw again</button>
+      <button class="library-button library-button-primary" id="keep-reading-challenge" type="button">Keep challenge</button>
+    </div>
+  </dialog>
+</body>
+</html>
