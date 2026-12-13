@@ -69,13 +69,13 @@ test('preserves legacy shelves, filters, ratings, progress, and genre themes', a
   await expect(dialog.getByRole('radio', { name: '5 stars', exact: true })).toBeChecked();
   await dialog.getByRole('button', { name: 'Mark as finished' }).click();
   await expect(current).toBeHidden();
-  await views.getByRole('button', { name: '5 stars', exact: true }).click();
+  await expect(views.getByRole('button', { name: '5 stars', exact: true })).toHaveCount(0);
   await expect(read.locator('.book-spine-title')).toHaveText(['The Lantern Room', 'Old Adventure']);
-  await read.getByRole('button', { name: /The Lantern Room/ }).click();
+  await read.getByRole('button', { name: 'The Lantern Room by Mara Wells, your rating 5 out of 5', exact: true }).click();
   await expect(dialog.getByLabel('Current page')).toHaveValue('80');
   await dialog.getByRole('button', { name: 'Clear rating' }).click();
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
-  await expect(read.locator('.book-spine-title')).toHaveText(['Old Adventure']);
+  await expect(read.getByRole('button', { name: 'The Lantern Room by Mara Wells', exact: true })).toBeVisible();
 
   await views.getByRole('button', { name: 'Favorites', exact: true }).click();
   await expect(tbr.locator('.book-spine-title')).toHaveText(['Winter Atlas']);

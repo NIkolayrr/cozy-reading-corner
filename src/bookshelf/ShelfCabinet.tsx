@@ -41,7 +41,6 @@ export function nextRead(books: Book[], lastPick?: string, random = Math.random)
 }
 
 function emptyShelf(view: ShelfView, shelf: Shelf) {
-  if (view === 'five-stars') return 'No books rated 5 stars on this shelf.'
   if (view === 'favorites') return 'No favorites on this shelf.'
   return shelf === 'tbr' ? 'Books you want to read will appear here.' : 'Finished books will appear here.'
 }
@@ -69,12 +68,7 @@ export function ShelfCabinet({ books, view, onView, onOpenBook, feedback, onFeed
   const lastPick = useRef<string | undefined>(undefined)
   const navigation = useRef<HTMLDivElement>(null)
   const cabinet = useRef<HTMLDivElement>(null)
-  const visible =
-    view === 'favorites'
-      ? books.filter((book) => book.shelf === 'favorites')
-      : view === 'five-stars'
-        ? books.filter((book) => ratingOf(book) === 5)
-        : books
+  const visible = view === 'favorites' ? books.filter((book) => book.shelf === 'favorites') : books
   const shelves = {
     tbr: visible.filter((book) => statusOf(book) === 'tbr'),
     read: visible.filter((book) => statusOf(book) === 'read'),
