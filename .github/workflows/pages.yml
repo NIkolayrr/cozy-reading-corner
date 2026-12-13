@@ -28,6 +28,8 @@ jobs:
       - name: Install Chromium for browser tests
         run: npx playwright install --with-deps chromium
       - name: Type-check, test, and build
+        env:
+          VITE_FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
         run: npm run check
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5

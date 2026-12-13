@@ -166,6 +166,7 @@ test('respects reduced motion and permits closing and starting another session',
 
 test('sends the existing timer events through Firebase Analytics', async ({ page }) => {
   await page.context().route('https://firebase.googleapis.com/**/webConfig', (route) => {
+    expect(route.request().headers()['x-goog-api-key']).toBe('test-firebase-browser-key');
     const appId = new URL(route.request().url()).pathname.split('/').at(-2);
     return route.fulfill({ json: { appId, measurementId: 'G-73XZ7WLWSX' } });
   });

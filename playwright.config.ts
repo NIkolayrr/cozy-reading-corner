@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const baseURL = 'http://127.0.0.1:4176';
+const testBuild = 'node_modules/.cache/playwright-site';
 
 export default defineConfig({
   testDir: './tests/browser',
@@ -13,7 +14,8 @@ export default defineConfig({
     { name: 'compact', use: { browserName: 'chromium', viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true } },
   ],
   webServer: {
-    command: 'npm run preview -- --host 127.0.0.1 --port 4176 --strictPort --bypass-lock',
+    command: `npm run build -- --outDir ${testBuild} && npm run preview -- --outDir ${testBuild} --host 127.0.0.1 --port 4176 --strictPort --bypass-lock`,
+    env: { VITE_FIREBASE_API_KEY: 'test-firebase-browser-key' },
     url: baseURL,
     reuseExistingServer: false,
   },

@@ -1,5 +1,4 @@
 const firebaseConfig = {
-  apiKey: "AIzaSyA2FC49InBODVp2RkdnpCR3JT8agNc1Zc0",
   authDomain: "cozy-reading-corner.firebaseapp.com",
   projectId: "cozy-reading-corner",
   storageBucket: "cozy-reading-corner.firebasestorage.app",
@@ -11,12 +10,15 @@ const firebaseConfig = {
 let analyticsReady: ReturnType<typeof initializeAnalytics> | undefined;
 
 async function initializeAnalytics() {
+  const apiKey: string | undefined = import.meta.env.VITE_FIREBASE_API_KEY?.trim();
+  if (!apiKey) return null;
+
   const [{ initializeApp }, { getAnalytics, isSupported, logEvent }] = await Promise.all([
     import('firebase/app'),
     import('firebase/analytics'),
   ]);
   if (!(await isSupported())) return null;
-  const analytics = getAnalytics(initializeApp(firebaseConfig));
+  const analytics = getAnalytics(initializeApp({ ...firebaseConfig, apiKey }));
   return (name: string, parameters: Record<string, string | number>) => logEvent(analytics, name, parameters);
 }
 
