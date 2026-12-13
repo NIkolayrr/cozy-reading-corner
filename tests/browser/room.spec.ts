@@ -55,6 +55,32 @@ test('keeps old links and refreshable book routes working', async ({ page }) => 
   await expect(winter).toBeVisible();
 });
 
+test('the reading avatar holds the selected book without changing the room mood', async ({ page }) => {
+  await seedBooks(page, [{ id: 'reading', title: 'The Lantern Room', shelf: 'next', status: 'reading', totalPages: 80, page: 47, cover: 420 }]);
+  await page.context().route('https://covers.openlibrary.org/b/id/420-S.jpg?default=false', (route) => route.fulfill({
+    contentType: 'image/svg+xml',
+    body: '<svg xmlns="http://www.w3.org/2000/svg" width="60" height="90"><rect width="60" height="90" fill="teal"/></svg>',
+  }));
+  await page.goto('/');
+  await expect(page.locator('.reading-avatar')).toHaveCount(0);
+  const start = page.getByRole('button', { name: 'Start reading', exact: true });
+  const session = page.getByRole('dialog', { name: 'Reading timer' });
+  await start.click();
+  await expect(session.locator('.reading-avatar-art')).toBeVisible();
+  await expect(session.locator('.reading-avatar-art')).toHaveJSProperty('naturalWidth', 700);
+  await expect(session.locator('.reading-avatar-cover')).toHaveCount(0);
+  await session.getByRole('button', { name: 'End session' }).click();
+  await expect(start).toBeFocused();
+
+  await page.locator('label[for="mood-woodland"]').click();
+  await page.getByRole('combobox', { name: 'Book for this session' }).selectOption('reading');
+  await expect(page.getByRole('checkbox', { name: 'Match book cover' })).toHaveCount(0);
+  await start.click();
+  await expect(session.getByText('The Lantern Room', { exact: true })).toBeVisible();
+  await expect(session.locator('#reading-session-mood')).toHaveText('✧ Woodland');
+  await expect(session.locator('.reading-avatar-cover img')).toHaveAttribute('data-loaded', 'true');
+});
+
 test('pauses ambient motion and runs, pauses, resumes, chimes, and saves reading progress', async ({ page }) => {
   await seedBooks(page);
   await page.addInitScript(() => {

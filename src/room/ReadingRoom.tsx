@@ -1,14 +1,15 @@
 import { Fragment, useEffect, useLayoutEffect, useReducer, useRef, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { trackReadingEvent } from '../data/analytics.ts';
-import { library, type Book } from '../data/library.ts';
+import { library, statusOf, type Book } from '../data/library.ts';
 import { bookSearch, routes } from '../routes.ts';
 import { Dialog } from '../shared/Dialog.tsx';
 import { numberField } from '../shared/forms.ts';
 import { enterTransition, immediate } from '../shared/motion.ts';
 import { useLibrary } from '../shared/useLibrary.ts';
 import { playCompletionChime, prepareChime } from './chime.ts';
+import { ReadingAvatar } from './ReadingAvatar.tsx';
 import { MotionControl, RoomArtwork } from './RoomArtwork.tsx';
 import { formatTime, idleTimer, moods, remainingAt, timerReducer, type Mood } from './timer.ts';
 
@@ -78,8 +79,12 @@ export function ReadingRoom() {
   const startButton = useRef<HTMLButtonElement>(null);
   const doneButton = useRef<HTMLButtonElement>(null);
   const [search] = useSearchParams();
+  const { hash } = useLocation();
+  const navigate = useNavigate();
   const bookId = search.get('book');
-  const book = useLibrary().find((item) => item.id === bookId);
+  const books = useLibrary();
+  const book = books.find((item) => item.id === bookId);
+  const bookOptions = books.filter((item) => item.id === bookId || statusOf(item) === 'reading');
   const reducedMotion = useReducedMotion();
   const { phase, deadline, remaining, duration } = timer;
   const open = phase !== 'idle';
@@ -127,6 +132,13 @@ export function ReadingRoom() {
     dispatch({ type: 'close' });
   }
 
+  function chooseBook(id: string) {
+    const next = new URLSearchParams(search);
+    if (id) next.set('book', id);
+    else next.delete('book');
+    void navigate({ pathname: routes.room, search: next.toString(), hash }, { replace: true });
+  }
+
   return (
     <main className="hero">
       <div className="shell hero-inner">
@@ -144,6 +156,12 @@ export function ReadingRoom() {
         </fieldset>
         <form className="reading-timer" id="reading-timer" onSubmit={start}>
           {book && <Link className="reading-book-link" id="reading-book-link" to={{ pathname: routes.bookshelf, search: bookSearch(book.id) }}>Reading {book.title}</Link>}
+          {bookOptions.length > 0 && (
+            <select className="reading-book-select" aria-label="Book for this session" value={book?.id ?? ''} onChange={(event) => chooseBook(event.target.value)}>
+              <option value="">Choose a book (optional)</option>
+              {bookOptions.map((option) => <option key={option.id} value={option.id}>{option.title}</option>)}
+            </select>
+          )}
           <label htmlFor="reading-minutes">Reading timer<span className="reading-timer-unit"> in minutes</span></label>
           <div className="reading-timer-controls">
             <div className="reading-timer-duration">
@@ -158,7 +176,7 @@ export function ReadingRoom() {
       {!open && <MotionControl paused={pausedMotion} onChange={setPausedMotion} />}
       <Dialog className={`reading-session${complete ? ' is-complete' : ''}`} id="reading-session" aria-labelledby="reading-session-title"
         open={open} fullScreen onDismiss={close} focusOnOpen="#reading-session-pause" returnFocus={() => startButton.current}>
-        {open && <RoomArtwork />}
+        {open && <RoomArtwork><ReadingAvatar book={book} /></RoomArtwork>}
         <button className="reading-session-close" id="reading-session-close" type="button" hidden={complete} onClick={close}>End session</button>
         <div className="shell reading-session-inner">
           <div className="reading-session-content">

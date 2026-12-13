@@ -3,7 +3,7 @@ import woodland from '../../assets/woodland.webp';
 import rainy from '../../assets/rain.webp';
 import { cityLights, leaves, rain, stars } from './ambient-points.ts';
 
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 function Particles({ className, points }: { className: string; points: number[][] }) {
   return points.map(([left, top, delay]) => (
@@ -11,7 +11,7 @@ function Particles({ className, points }: { className: string; points: number[][
   ));
 }
 
-export function RoomArtwork() {
+export function RoomArtwork({ children }: { children?: ReactNode }) {
   return (
     <div className="hero-art" aria-hidden="true">
       <div className="art-frame">
@@ -34,6 +34,7 @@ export function RoomArtwork() {
           <span className="candle-light" />
           <span className="candle-flame" />
         </div>
+        {children}
       </div>
     </div>
   );

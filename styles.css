@@ -293,7 +293,7 @@ h1 em {
   transform: translate(calc(-1 * var(--art-position, 50%)), -50%);
 }
 
-.art-frame img {
+.art-frame > img {
   position: absolute;
   inset: 0;
   width: 100%;
