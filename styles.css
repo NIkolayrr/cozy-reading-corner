@@ -74,6 +74,12 @@ body:has(#mood-rainy:checked) {
   --mood-position: 200%;
 }
 
+body:has(#mood-christmas:checked) {
+  --background: #211719;
+  --gold: #f0c98e;
+  --mood-position: 300%;
+}
+
 .shell {
   width: min(100% - var(--gutter) * 2, 82.5rem);
   margin-inline: auto;
@@ -210,7 +216,7 @@ h1 em {
 }
 
 .mood-switch {
-  width: min(100%, 20.25rem);
+  width: min(100%, 24.5rem);
   min-width: 0;
   margin: clamp(1.7rem, 3.2vw, 2.7rem) 0 0;
   padding: 0;
@@ -232,7 +238,7 @@ h1 em {
 .mood-options {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   padding: 0.28rem;
   border: 1px solid #fff3e13a;
   border-radius: 999px;
@@ -244,7 +250,7 @@ h1 em {
   content: "";
   position: absolute;
   inset: 0.28rem auto 0.28rem 0.28rem;
-  width: calc((100% - 0.56rem) / 3);
+  width: calc((100% - 0.56rem) / 4);
   border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent);
   border-radius: inherit;
   background: color-mix(in srgb, var(--gold) 18%, #1d1720);
@@ -306,7 +312,8 @@ h1 em {
 }
 
 .hero:has(#mood-woodland:checked) .woodland-scene,
-.hero:has(#mood-rainy:checked) .rainy-scene { opacity: 1; }
+.hero:has(#mood-rainy:checked) .rainy-scene,
+.hero:has(#mood-christmas:checked) .christmas-scene { opacity: 1; }
 
 .hero-art::after {
   content: "";
@@ -319,6 +326,8 @@ h1 em {
 
 @media (orientation: portrait) {
   .hero-art { --art-position: 61%; }
+
+  .hero:has(#mood-christmas:checked) > .hero-art { --art-position: 62%; }
 }
 
 @media (max-width: 42rem), (orientation: landscape) and (max-width: 64rem) and (max-height: 31rem) {
@@ -390,6 +399,15 @@ h1 em {
   }
 
   .hero-inner { padding-block-start: calc(6.5rem + env(safe-area-inset-top)); }
+}
+
+@media (max-width: 26rem) {
+  .mood-options label {
+    flex-direction: column;
+    gap: 0.15rem;
+    min-height: 3rem;
+    font-size: 0.8rem;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {

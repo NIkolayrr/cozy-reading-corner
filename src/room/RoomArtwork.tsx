@@ -1,7 +1,8 @@
+import christmas from '../../assets/christmas.webp';
 import starlit from '../../assets/starlit.webp';
 import woodland from '../../assets/woodland.webp';
 import rainy from '../../assets/rain.webp';
-import { cityLights, leaves, rain, stars } from './ambient-points.ts';
+import { cityLights, leaves, rain, snow, stars } from './ambient-points.ts';
 
 import type { CSSProperties, ReactNode } from 'react';
 
@@ -18,6 +19,7 @@ export function RoomArtwork({ children }: { children?: ReactNode }) {
         <img src={starlit} alt="" width="1536" height="1024" fetchPriority="high" />
         <img className="alternate-scene woodland-scene" src={woodland} alt="" width="1536" height="1024" decoding="async" fetchPriority="low" />
         <img className="alternate-scene rainy-scene" src={rainy} alt="" width="1536" height="1024" decoding="async" fetchPriority="low" />
+        <img className="alternate-scene christmas-scene" src={christmas} alt="" width="1536" height="1024" decoding="async" fetchPriority="low" />
         <div className="ambient-effects">
           <div className="window-effects starlit-effects">
             <Particles className="star" points={stars} />
@@ -30,6 +32,9 @@ export function RoomArtwork({ children }: { children?: ReactNode }) {
           </div>
           <div className="window-effects rainy-effects">
             <Particles className="rain-streak" points={rain} />
+          </div>
+          <div className="window-effects christmas-effects">
+            <Particles className="snowflake" points={snow} />
           </div>
           <span className="candle-light" />
           <span className="candle-flame" />

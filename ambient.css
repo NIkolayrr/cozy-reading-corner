@@ -18,7 +18,8 @@
 
 .hero:has(#mood-starlit:checked) .starlit-effects,
 .hero:has(#mood-woodland:checked) .woodland-effects,
-.hero:has(#mood-rainy:checked) .rainy-effects {
+.hero:has(#mood-rainy:checked) .rainy-effects,
+.hero:has(#mood-christmas:checked) .christmas-effects {
   --window-motion: running;
   opacity: 1;
 }
@@ -146,6 +147,26 @@
   0% { opacity: 0; transform: translate(0, 0) rotate(7deg); }
   16%, 64% { opacity: var(--drop-opacity); }
   100% { opacity: 0; transform: translate(-2.2cqw, 19cqw) rotate(7deg); }
+}
+
+.snowflake {
+  width: clamp(2px, 0.37cqw, 5px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #f1f6ff;
+  box-shadow: 0 0 0.28cqw #dceaff80;
+  animation: snowfall 8.6s var(--delay) linear infinite;
+}
+
+.snowflake:nth-child(3n) { animation-duration: 11.4s; }
+.snowflake:nth-child(3n + 2) { width: clamp(1.5px, 0.25cqw, 3px); }
+
+@keyframes snowfall {
+  0% { opacity: 0; transform: translate(0, 0); }
+  17% { opacity: 0.7; }
+  50% { transform: translate(-1.6cqw, 8cqw); }
+  80% { opacity: 0.6; }
+  100% { opacity: 0; transform: translate(1.2cqw, 17cqw); }
 }
 
 .candle-light, .candle-flame {

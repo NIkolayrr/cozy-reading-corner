@@ -2,6 +2,7 @@ export const moods = {
   starlit: { name: 'Starlit', symbol: '☾' },
   woodland: { name: 'Woodland', symbol: '✧' },
   rainy: { name: 'Rainy', symbol: '☂' },
+  christmas: { name: 'Christmas', symbol: '❄︎' },
 };
 
 export type Mood = keyof typeof moods;

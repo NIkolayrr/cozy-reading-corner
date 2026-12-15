@@ -81,6 +81,26 @@ test('the reading avatar holds the selected book without changing the room mood'
   await expect(session.locator('.reading-avatar-cover img')).toHaveAttribute('data-loaded', 'true');
 });
 
+test('Christmas carries the festive background and snow into the reading timer', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('label[for="mood-christmas"]').click();
+  await expect(page.getByRole('radio', { name: 'Christmas' })).toBeChecked();
+  const scene = page.locator('.christmas-scene');
+  await expect(scene).toHaveJSProperty('naturalWidth', 1536);
+  await expect(scene).toHaveCSS('opacity', '1');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+  await page.getByRole('button', { name: 'Start reading', exact: true }).click();
+  const session = page.getByRole('dialog', { name: 'Reading timer' });
+  await expect(session.locator('#reading-session-mood')).toContainText('Christmas');
+  await expect(session.locator('.christmas-scene')).toHaveCSS('opacity', '1');
+  await expect(session.locator('.reading-avatar-art')).toBeVisible();
+  const snowflake = session.locator('.snowflake').first();
+  await expect(snowflake).toHaveCSS('animation-play-state', 'running');
+  await session.locator('label[for="session-pause-motion"]').click();
+  await expect(snowflake).toHaveCSS('animation-play-state', 'paused');
+});
+
 test('pauses ambient motion and runs, pauses, resumes, chimes, and saves reading progress', async ({ page }) => {
   await seedBooks(page);
   await page.addInitScript(() => {

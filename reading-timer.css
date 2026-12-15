@@ -303,8 +303,18 @@ body:has(.reading-session[open]) { overflow: hidden; }
   .reading-session .hero-art { --art-position: 76%; }
   .reading-session .art-frame { top: 31%; }
 
+  .hero:has(#mood-christmas:checked) .reading-session .hero-art {
+    --art-position: 62%;
+    --art-fade-end: 72%;
+  }
+
+  .hero:has(#mood-christmas:checked) .reading-session .art-frame {
+    top: 31%;
+    width: max(100cqw, 126cqh);
+  }
+
   .reading-session .hero-art::after {
-    background: linear-gradient(180deg, #100d184d, transparent 20%, transparent 36%, color-mix(in srgb, var(--background) 82%, transparent) 57%, var(--background) 79%);
+    background: linear-gradient(180deg, #100d184d, transparent 20%, transparent 36%, color-mix(in srgb, var(--background) 82%, transparent) 57%, var(--background) var(--art-fade-end, 79%));
   }
 
   .reading-session-inner {
