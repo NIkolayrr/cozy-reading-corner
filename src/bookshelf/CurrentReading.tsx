@@ -1,13 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { catalog } from '../data/catalog.ts';
-import { genreOf, genres, library, pageLabel, statusOf, type Book } from '../data/library.ts';
+import { genreOf, genres, pageLabel, statusOf, type Book } from '../data/library.ts';
+import { useLibrary } from '../shared/useLibrary.ts';
 import { AnimatedListItem } from '../shared/AnimatedListItem.tsx';
 import { enterTransition } from '../shared/motion.ts';
 import { withTimeout } from '../shared/requests.ts';
 import { BookCover } from './BookCover.tsx';
 
 function useShelfTheme(book: Book | undefined) {
+  const { library } = useLibrary();
   const genre = book ? genreOf(book) : '';
   const attempted = useRef(new Set<string>());
   const [pendingBook, setPendingBook] = useState<string>();
@@ -24,11 +26,11 @@ function useShelfTheme(book: Book | undefined) {
     let active = true;
     setPendingBook(book.id);
     withTimeout((signal) => catalog.findBookGenres(book, signal), request)
-      .then((matches) => { if (active) library.setCatalogGenres(book.id, matches); })
+      .then((matches) => { if (active) return library.setCatalogGenres(book.id, matches); })
       .catch(() => { if (active) attempted.current.add(book.id); })
       .finally(() => { if (active) setPendingBook(undefined); });
     return () => { active = false; request.abort(); };
-  }, [book, genre]);
+  }, [book, genre, library]);
 
   if (genre) return `${genres[genre]} theme`;
   return book && pendingBook === book.id ? 'Finding shelf theme…' : 'Default theme';

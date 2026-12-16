@@ -54,139 +54,45 @@ export function isCoverId(cover: unknown): cover is number {
   return typeof cover === 'number' && Number.isSafeInteger(cover) && cover > 0;
 }
 
-function parseBooks(raw: string | null): Book[] {
-  try {
-    const data = JSON.parse(raw ?? '[]');
-    if (Array.isArray(data)) {
-      return data.filter((book) => book && typeof book.id === 'string' && typeof book.title === 'string'
-        && (book.shelf === 'next' || book.shelf === 'favorites'));
-    }
-  } catch {
-    // An invalid saved value is treated as an empty shelf.
-  }
-  return [];
+export function newBook({ title, author, totalPages, shelf, genre, catalogWork, catalogAuthor, catalogGenres, cover }: BookInput, id: string): Book {
+  const book: Book = { id, title, totalPages, shelf, page: 0, status: 'tbr' };
+  if (author !== undefined) book.author = author;
+  if (genre !== undefined && (genre === '' || Object.hasOwn(genres, genre))) book.genre = genre;
+  if (catalogWork) book.catalogWork = catalogWork;
+  if (catalogAuthor) book.catalogAuthor = catalogAuthor;
+  if (catalogGenres?.length) book.catalogGenres = catalogGenres;
+  if (cover === null || isCoverId(cover)) book.cover = cover;
+  return book;
 }
 
-export function createLibraryStore(getStorage: () => Pick<Storage, 'getItem' | 'setItem'> = () => window.localStorage) {
-  const listeners = new Set<() => void>();
-  let serialized: string | null | undefined;
-  let books: Book[] = [];
-
-  function getSnapshot() {
-    let raw: string | null = null;
-    try { raw = getStorage().getItem(libraryKey); } catch { /* Storage is optional when reading the shelf. */ }
-    if (raw !== serialized) {
-      serialized = raw;
-      books = parseBooks(raw);
-    }
-    return books;
-  }
-
-  function save(next: Book[]) {
-    const raw = JSON.stringify(next);
-    getStorage().setItem(libraryKey, raw);
-    serialized = raw;
-    books = next;
-    listeners.forEach((listener) => listener());
-  }
-
-  function subscribe(listener: () => void) {
-    listeners.add(listener);
-    return () => { listeners.delete(listener); };
-  }
-
-  function update(id: string, edit: (book: Book) => void) {
-    const next = [...getSnapshot()];
-    const index = next.findIndex((book) => book.id === id);
-    if (index < 0) throw new Error('This book is no longer on your bookshelf.');
-    const book = { ...next[index] };
-    edit(book);
-    next[index] = book;
-    save(next);
-    return book;
-  }
-
-  function addBook({ title, author, totalPages, shelf, genre, catalogWork, catalogAuthor, catalogGenres, cover }: BookInput) {
-    const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
-    const book: Book = { id, title, author, totalPages, shelf, page: 0, status: 'tbr' };
-    if (genre !== undefined && (genre === '' || Object.hasOwn(genres, genre))) book.genre = genre;
-    if (catalogWork) book.catalogWork = catalogWork;
-    if (catalogAuthor) book.catalogAuthor = catalogAuthor;
-    if (catalogGenres?.length) book.catalogGenres = catalogGenres;
-    if (cover === null || isCoverId(cover)) book.cover = cover;
-    save([...getSnapshot(), book]);
-    return book;
-  }
-
-  function setStatus(id: string, status: ReadingStatus) {
-    if (!Object.hasOwn(statuses, status)) throw new Error('Choose a reading status.');
-    return update(id, (book) => {
-      book.status = status;
-      if (status === 'reading') book.lastReadAt = Date.now();
-    });
-  }
-
-  function setPage(id: string, page: number) {
-    return update(id, (book) => {
-      if (!Number.isSafeInteger(page) || page < 0 || (book.totalPages && page > book.totalPages)) {
-        throw new Error('Enter a page number within the book’s range.');
-      }
-      const currentStatus = statusOf(book);
-      book.page = page;
-      if (book.totalPages && page === book.totalPages) book.status = 'read';
-      else if (page > 0 && currentStatus === 'tbr') book.status = 'reading';
-      else book.status = currentStatus;
-      if (book.status === 'reading') book.lastReadAt = Date.now();
-    });
-  }
-
-  function finishBook(id: string) {
-    return update(id, (book) => {
-      if (book.totalPages) book.page = book.totalPages;
-      book.status = 'read';
-    });
-  }
-
-  function setGenre(id: string, genre: Genre | '') {
-    if (genre !== '' && !Object.hasOwn(genres, genre)) throw new Error('Choose a genre from the list.');
-    return update(id, (book) => { book.genre = genre; });
-  }
-
-  function setCatalogGenres(id: string, catalogGenres: Genre[]) {
-    return update(id, (book) => {
-      if (!Array.isArray(book.catalogGenres)) book.catalogGenres = catalogGenres;
-    });
-  }
-
-  function setCatalogCover(id: string, workId: string, cover: number | null) {
-    const book = getSnapshot().find((item) => item.id === id);
-    if (book?.catalogWork !== workId || book.cover !== undefined) return;
-    return update(id, (book) => { book.cover = cover; });
-  }
-
-  function setRating(id: string, rating: number) {
-    if (!Number.isInteger(rating) || rating < 0 || rating > 5) throw new Error('Choose a rating from 1 to 5 stars.');
-    return update(id, (book) => {
-      if (rating) book.rating = rating;
-      else delete book.rating;
-    });
-  }
-
-  function setFavorite(id: string, favorite: boolean) {
-    return update(id, (book) => { book.shelf = favorite ? 'favorites' : 'next'; });
-  }
-
-  function moveBook(id: string, beforeId?: string) {
-    const next = [...getSnapshot()];
-    const index = next.findIndex((book) => book.id === id);
-    if (index < 0 || id === beforeId) return;
-    const [book] = next.splice(index, 1);
-    const destination = next.findIndex((item) => item.id === beforeId && statusOf(item) === statusOf(book));
-    next.splice(destination < 0 ? next.length : destination, 0, book);
-    save(next);
-  }
-
-  return { getSnapshot, subscribe, addBook, setStatus, setPage, finishBook, setGenre, setCatalogGenres, setCatalogCover, setRating, setFavorite, moveBook };
+export function statusChange(status: ReadingStatus) {
+  if (!Object.hasOwn(statuses, status)) throw new Error('Choose a reading status.');
+  return status === 'reading' ? { status, lastReadAt: Date.now() } : { status };
 }
 
-export const library = createLibraryStore();
+export function pageChange(book: Book, page: number) {
+  if (!Number.isSafeInteger(page) || page < 0 || (book.totalPages && page > book.totalPages)) {
+    throw new Error('Enter a page number within the book’s range.');
+  }
+  let status = statusOf(book);
+  if (book.totalPages && page === book.totalPages) status = 'read';
+  else if (page > 0 && status === 'tbr') status = 'reading';
+  return { page, ...statusChange(status) };
+}
+
+export function finishChange(book: Book) {
+  return { page: book.totalPages ?? book.page, status: 'read' as const };
+}
+
+export function moveBefore(order: string[], id: string, before?: string) {
+  if (id === before || !order.includes(id)) return order;
+  const next = order.filter((entry) => entry !== id);
+  const index = before ? next.indexOf(before) : -1;
+  next.splice(index < 0 ? next.length : index, 0, id);
+  return next;
+}
+
+export function orderedBooks(books: Book[], order: string[]) {
+  const positions = new Map(order.map((id, index) => [id, index]));
+  return [...books].sort((a, b) => (positions.get(a.id) ?? Infinity) - (positions.get(b.id) ?? Infinity));
+}

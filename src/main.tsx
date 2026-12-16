@@ -7,6 +7,8 @@ import '../ambient.css';
 import '../reading-timer.css';
 import '../bookshelf.css';
 import '../reading-challenges.css';
+import '../account.css';
+import { AccountProvider } from './shared/AccountProvider.tsx';
 import { App } from './App.tsx';
 import { startAnalytics } from './data/analytics.ts';
 import { normalizeReadingRoomUrl } from './routes.ts';
@@ -18,7 +20,7 @@ startAnalytics();
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <HashRouter>
-      <MotionConfig reducedMotion="user"><App /></MotionConfig>
+      <MotionConfig reducedMotion="user"><AccountProvider><App /></AccountProvider></MotionConfig>
     </HashRouter>
   </StrictMode>,
 );

@@ -1,24 +1,12 @@
-const firebaseConfig = {
-  authDomain: "cozy-reading-corner.firebaseapp.com",
-  projectId: "cozy-reading-corner",
-  storageBucket: "cozy-reading-corner.firebasestorage.app",
-  messagingSenderId: "283324335948",
-  appId: "1:283324335948:web:07818695c42c65d98371e9",
-  measurementId: "G-73XZ7WLWSX",
-};
+import { app } from './firebase.ts';
 
 let analyticsReady: ReturnType<typeof initializeAnalytics> | undefined;
 
 async function initializeAnalytics() {
-  const apiKey: string | undefined = import.meta.env.VITE_FIREBASE_API_KEY?.trim();
-  if (!apiKey) return null;
-
-  const [{ initializeApp }, { getAnalytics, isSupported, logEvent }] = await Promise.all([
-    import('firebase/app'),
-    import('firebase/analytics'),
-  ]);
+  if (!app || (import.meta.env.DEV && import.meta.env.VITE_FIREBASE_EMULATORS === 'true')) return null;
+  const { getAnalytics, isSupported, logEvent } = await import('firebase/analytics');
   if (!(await isSupported())) return null;
-  const analytics = getAnalytics(initializeApp({ ...firebaseConfig, apiKey }));
+  const analytics = getAnalytics(app);
   return (name: string, parameters: Record<string, string | number>) => logEvent(analytics, name, parameters);
 }
 

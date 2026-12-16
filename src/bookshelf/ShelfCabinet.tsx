@@ -1,6 +1,7 @@
 import { useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { AnimatePresence } from 'motion/react'
-import { library, ratingOf, statusOf, type Book } from '../data/library.ts'
+import { orderedBooks, ratingOf, statusOf, type Book } from '../data/library.ts'
+import { useLibrary } from '../shared/useLibrary.ts';
 import { AnimatedListItem } from '../shared/AnimatedListItem.tsx'
 import { BookCover, jacketFor } from './BookCover.tsx'
 
@@ -60,6 +61,7 @@ function dropPosition(event: PointerEvent, drag: PointerDrag): DropPosition | nu
 }
 
 export function ShelfCabinet({ books, view, onView, onOpenBook, feedback, onFeedback }: Props) {
+  const { library } = useLibrary()
   const [arrange, setArrange] = useState(false)
   const [selectedId, setSelectedId] = useState<string>()
   const [draggingId, setDraggingId] = useState<string>()
@@ -98,18 +100,18 @@ export function ShelfCabinet({ books, view, onView, onOpenBook, feedback, onFeed
     }
   }
 
-  function moveBook(id: string, before?: string) {
+  async function moveBook(id: string, before?: string) {
     if (id === before) return
     try {
-      library.moveBook(id, before)
+      const order = await library.moveBook(id, before)
       setSelectedId(id)
-      const saved = library.getSnapshot()
+      const saved = orderedBooks(books, order)
       const book = saved.find((item) => item.id === id)
       if (!book) return
       const position = saved.filter((item) => statusOf(item) === statusOf(book)).indexOf(book) + 1
       onFeedback(`${book.title} moved to position ${position}.`)
     } catch {
-      onFeedback('Couldn’t save the new shelf order in this browser.')
+      onFeedback('Couldn’t save the new shelf order. Try again.')
     }
   }
 

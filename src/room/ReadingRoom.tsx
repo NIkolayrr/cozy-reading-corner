@@ -2,13 +2,14 @@ import { Fragment, useEffect, useLayoutEffect, useReducer, useRef, useState, typ
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { trackReadingEvent } from '../data/analytics.ts';
-import { library, statusOf, type Book } from '../data/library.ts';
+import { pageLabel, statusOf, type Book } from '../data/library.ts';
 import { bookSearch, routes } from '../routes.ts';
 import { Dialog } from '../shared/Dialog.tsx';
 import { numberField } from '../shared/forms.ts';
 import { enterTransition, immediate } from '../shared/motion.ts';
-import { useLibrary } from '../shared/useLibrary.ts';
+import { useAccount } from '../shared/useLibrary.ts';
 import { playCompletionChime, prepareChime } from './chime.ts';
+import { SessionProgress } from './SessionProgress.tsx';
 import { ReadingAvatar } from './ReadingAvatar.tsx';
 import { MotionControl, RoomArtwork } from './RoomArtwork.tsx';
 import { formatTime, idleTimer, moods, remainingAt, timerReducer, type Mood } from './timer.ts';
@@ -16,6 +17,17 @@ import { formatTime, idleTimer, moods, remainingAt, timerReducer, type Mood } fr
 function MoodLabel({ mood }: { mood: Mood }) {
   const { symbol, name } = moods[mood];
   return <><span aria-hidden="true">{symbol}</span> {name}</>;
+}
+
+function Bookmark({ book }: { book: Book }) {
+  return (
+    <span className="reading-bookmark">
+      <svg aria-hidden="true" width="13" height="16" viewBox="0 0 13 16" fill="none">
+        <path d="M1.5 1.5h10v13l-5-3.5-5 3.5z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+      </svg>
+      {book.page ? pageLabel(book) : 'Start at page 1'}
+    </span>
+  );
 }
 
 function Clock({ remaining, duration }: { remaining: number; duration: number }) {
@@ -46,49 +58,29 @@ function Clock({ remaining, duration }: { remaining: number; duration: number })
   );
 }
 
-function SessionProgress({ book }: { book: Book }) {
-  const [feedback, setFeedback] = useState('');
-
-  function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    try {
-      const updated = library.setPage(book.id, numberField(event.currentTarget, 'page'));
-      setFeedback(`Saved page ${updated.page}.`);
-    } catch (error) {
-      setFeedback(error instanceof Error && error.name === 'Error' ? error.message : 'Couldn’t save your progress in this browser.');
-    }
-  }
-
-  return (
-    <form className="session-book-progress" id="session-book-progress" onSubmit={save}>
-      <label htmlFor="session-book-page">Current page</label>
-      <div className="session-book-progress-controls">
-        <input id="session-book-page" type="number" name="page" min="0" max={book.totalPages || undefined} step="1" defaultValue={book.page} required />
-        <button className="reading-button reading-button-secondary" type="submit">Save page</button>
-      </div>
-      <p className="session-book-feedback" id="session-book-feedback" role="status">{feedback}</p>
-    </form>
-  );
-}
-
 export function ReadingRoom() {
   const [mood, setMood] = useState<Mood>('starlit');
   const [pausedMotion, setPausedMotion] = useState(false);
   const [timer, dispatch] = useReducer(timerReducer, idleTimer);
   const audio = useRef<AudioContext | null>(null);
   const startButton = useRef<HTMLButtonElement>(null);
+  const sessionStatus = useRef<HTMLParagraphElement>(null);
   const doneButton = useRef<HTMLButtonElement>(null);
+  const [reviewUid, setReviewUid] = useState<string>();
   const [search] = useSearchParams();
   const { hash } = useLocation();
   const navigate = useNavigate();
   const bookId = search.get('book');
-  const books = useLibrary();
+  const { account } = useAccount();
+  const books = account.state === 'ready' ? account.books : [];
   const book = books.find((item) => item.id === bookId);
   const bookOptions = books.filter((item) => item.id === bookId || statusOf(item) === 'reading');
   const reducedMotion = useReducedMotion();
   const { phase, deadline, remaining, duration } = timer;
   const open = phase !== 'idle';
   const complete = phase === 'complete';
+  const ended = complete || phase === 'ended';
+  const review = ended && account.state === 'ready' && account.user.uid === reviewUid;
 
   useEffect(() => {
     if (deadline === null) return;
@@ -103,8 +95,8 @@ export function ReadingRoom() {
   }, [deadline, remaining, timer]);
 
   useLayoutEffect(() => {
-    if (complete) doneButton.current?.focus({ preventScroll: true });
-  }, [complete]);
+    if (ended) (review ? sessionStatus : doneButton).current?.focus({ preventScroll: true });
+  }, [ended, review]);
 
   useEffect(() => {
     if (!complete) return;
@@ -121,9 +113,15 @@ export function ReadingRoom() {
     event.preventDefault();
     const minutes = numberField(event.currentTarget, 'minutes');
     if (!Number.isInteger(minutes) || minutes < 1 || minutes > 180) return;
+    setReviewUid(bookOptions.length ? account.user?.uid : undefined);
     audio.current = prepareChime();
     dispatch({ type: 'start', minutes, mood, now: Date.now() });
     trackReadingEvent('reading_timer_started', { mood, duration_minutes: minutes });
+  }
+
+  function endSession() {
+    if (book) dispatch({ type: 'end', now: Date.now() });
+    else close();
   }
 
   function close() {
@@ -155,7 +153,10 @@ export function ReadingRoom() {
           </div>
         </fieldset>
         <form className="reading-timer" id="reading-timer" onSubmit={start}>
-          {book && <Link className="reading-book-link" id="reading-book-link" to={{ pathname: routes.bookshelf, search: bookSearch(book.id) }}>Reading {book.title}</Link>}
+          {book && <div className="reading-book-summary">
+            <Link className="reading-book-link" id="reading-book-link" to={{ pathname: routes.bookshelf, search: bookSearch(book.id) }}>Reading {book.title}</Link>
+            <Bookmark book={book} />
+          </div>}
           {bookOptions.length > 0 && (
             <select className="reading-book-select" aria-label="Book for this session" value={book?.id ?? ''} onChange={(event) => chooseBook(event.target.value)}>
               <option value="">Choose a book (optional)</option>
@@ -174,32 +175,37 @@ export function ReadingRoom() {
       </div>
       <RoomArtwork />
       {!open && <MotionControl paused={pausedMotion} onChange={setPausedMotion} />}
-      <Dialog className={`reading-session${complete ? ' is-complete' : ''}`} id="reading-session" aria-labelledby="reading-session-title"
+      <Dialog className={`reading-session${ended ? ' is-complete' : ''}`} id="reading-session" aria-label="Reading timer"
         open={open} fullScreen onDismiss={close} focusOnOpen="#reading-session-pause" returnFocus={() => startButton.current}>
         {open && <RoomArtwork><ReadingAvatar book={book} /></RoomArtwork>}
-        <button className="reading-session-close" id="reading-session-close" type="button" hidden={complete} onClick={close}>End session</button>
+        <button className="reading-session-close" id="reading-session-close" type="button" hidden={ended} onClick={endSession}>End session</button>
         <div className="shell reading-session-inner">
-          <div className="reading-session-content">
-            <p className="reading-session-mood" id="reading-session-mood"><MoodLabel mood={timer.mood} /></p>
-            <h2 id="reading-session-title">Reading timer</h2>
-            {book && <p className="reading-session-book" id="reading-session-book">{book.title}</p>}
-            <Clock remaining={remaining} duration={duration} />
-            <div className="reading-session-progress" id="reading-session-progress" role="progressbar"
+          <div className={`reading-session-content${review ? ' reviewing-book' : ''}`}>
+            {!review && <>
+              <p className="reading-session-mood" id="reading-session-mood"><MoodLabel mood={timer.mood} /></p>
+              <h2 id="reading-session-title">Reading timer</h2>
+              {book && <div className="reading-session-book" id="reading-session-book">
+                <strong>{book.title}</strong>
+                <Bookmark book={book} />
+              </div>}
+            </>}
+            {phase !== 'ended' && <Clock remaining={remaining} duration={duration} />}
+            {!review && <div className="reading-session-progress" id="reading-session-progress" role="progressbar"
               aria-label="Reading session progress" aria-valuemin={0} aria-valuemax={duration || 1} aria-valuenow={duration - remaining}>
               <motion.span className="progress-fill"
                 initial={false} animate={{ scaleX: (duration - remaining) / (duration || 1) }}
                 transition={reducedMotion || phase === 'paused' ? immediate : complete ? enterTransition : { duration: 0.75, ease: 'linear' }} />
-            </div>
-            <p className="reading-session-status" id="reading-session-status" role="status">
+            </div>}
+            <p className="reading-session-status" id="reading-session-status" role="status" tabIndex={-1} ref={sessionStatus}>
               <motion.span key={phase} initial={reducedMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={enterTransition}>
-                {complete ? 'Time’s up!' : phase === 'paused' ? 'Paused' : ''}
+                {complete ? 'Time’s up!' : ended ? 'Session ended' : phase === 'paused' ? 'Paused' : ''}
               </motion.span>
             </p>
-            {complete && book && <SessionProgress book={book} />}
-            <button className="reading-button reading-button-secondary" id="reading-session-pause" type="button" hidden={complete} onClick={() => dispatch({ type: phase === 'paused' ? 'resume' : 'pause', now: Date.now() })}>
+            {review && <SessionProgress selected={book} onDone={close} />}
+            <button className="reading-button reading-button-secondary" id="reading-session-pause" type="button" hidden={ended} onClick={() => dispatch({ type: phase === 'paused' ? 'resume' : 'pause', now: Date.now() })}>
               {phase === 'paused' ? 'Resume' : 'Pause'}
             </button>
-            <button className="reading-button" id="reading-session-done" type="button" hidden={!complete} ref={doneButton} onClick={close}>Done</button>
+            <button className="reading-button" id="reading-session-done" type="button" hidden={!ended || review} ref={doneButton} onClick={close}>Done</button>
           </div>
         </div>
         {open && <MotionControl id="session-pause-motion" paused={pausedMotion} onChange={setPausedMotion} />}

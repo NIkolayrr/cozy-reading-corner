@@ -1,11 +1,12 @@
-import { useEffect, useLayoutEffect } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { Navigate, Route, Routes, useLocation } from 'react-router';
-import { Bookshelf } from './bookshelf/Bookshelf.tsx';
 import { ReadingRoom } from './room/ReadingRoom.tsx';
 import { routes } from './routes.ts';
 import { enterTransition } from './shared/motion.ts';
 import { SiteHeader } from './shared/SiteHeader.tsx';
+
+const Bookshelf = lazy(async () => ({ default: (await import('./bookshelf/Bookshelf.tsx')).Bookshelf }));
 
 export function App() {
   const { pathname, hash } = useLocation();
@@ -33,7 +34,7 @@ export function App() {
         initial={reducedMotion ? false : { opacity: 0.45 }} animate={{ opacity: 1 }} transition={enterTransition}>
         <Routes>
           <Route path={routes.room} element={<ReadingRoom />} />
-          <Route path={routes.bookshelf} element={<Bookshelf />} />
+          <Route path={routes.bookshelf} element={<Suspense fallback={<p className="shell library-feedback" role="status">Opening your shelf…</p>}><Bookshelf /></Suspense>} />
           <Route path="*" element={<Navigate to={routes.room} replace />} />
         </Routes>
       </motion.div>

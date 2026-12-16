@@ -1,20 +1,26 @@
-import { useSyncExternalStore } from 'react';
-import { library, libraryKey } from '../data/library.ts';
+import { createContext, useContext } from 'react';
+import type { User } from 'firebase/auth';
+import type { CloudLibrary, ShelfData } from '../data/cloudLibrary.ts';
 
-function subscribe(listener: () => void) {
-  const unsubscribe = library.subscribe(listener);
-  function onStorage(event: StorageEvent) {
-    if (event.key === libraryKey || event.key === null) listener();
-  }
-  window.addEventListener('storage', onStorage);
-  window.addEventListener('pageshow', listener);
-  return () => {
-    unsubscribe();
-    window.removeEventListener('storage', onStorage);
-    window.removeEventListener('pageshow', listener);
-  };
+export type Account =
+  | { state: 'loading' | 'guest' | 'unconfigured'; user: null }
+  | { state: 'syncing' | 'error'; user: User }
+  | ({ state: 'ready'; user: User; library: CloudLibrary } & ShelfData);
+
+export const AccountContext = createContext<{
+  account: Account;
+  openAccount: () => void;
+  retry: () => void;
+} | null>(null);
+
+export function useAccount() {
+  const context = useContext(AccountContext);
+  if (!context) throw new Error('Missing account provider.');
+  return context;
 }
 
 export function useLibrary() {
-  return useSyncExternalStore(subscribe, library.getSnapshot);
+  const { account } = useAccount();
+  if (account.state !== 'ready') throw new Error('The bookshelf is not ready.');
+  return account;
 }

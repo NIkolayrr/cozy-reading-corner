@@ -2,6 +2,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import { Link, NavLink } from 'react-router';
 import { routes } from '../routes.ts';
 import { immediate, layoutTransition } from './motion.ts';
+import { useAccount } from './useLibrary.ts';
 
 const links = [
   { to: routes.room, label: 'Reading Room' },
@@ -9,6 +10,7 @@ const links = [
 ];
 
 export function SiteHeader() {
+  const { account, openAccount } = useAccount();
   const reducedMotion = useReducedMotion();
 
   return (
@@ -29,6 +31,12 @@ export function SiteHeader() {
             </NavLink>
           ))}
         </nav>
+        {account.state !== 'unconfigured' && (
+          <button type="button" className="library-button header-account" aria-haspopup="dialog"
+            onClick={openAccount} disabled={account.state === 'loading'}>
+            {account.user ? 'Account' : 'Sign in'}
+          </button>
+        )}
       </div>
     </header>
   );

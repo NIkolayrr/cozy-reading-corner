@@ -1,6 +1,7 @@
+import { useAccount } from '../shared/useLibrary.ts';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { catalog } from '../data/catalog.ts';
-import { isCoverId, library, type Book } from '../data/library.ts';
+import { isCoverId, type Book } from '../data/library.ts';
 
 const jackets = [
   { color: '#152b43', width: 3.1, height: 91 },
@@ -39,24 +40,26 @@ function CoverImage({ src }: { src: string }) {
 type CoverBook = Pick<Book, 'title' | 'author' | 'catalogWork' | 'cover'> & { id?: string };
 
 export function BookCover({ book, className, size = 'M' }: { book: CoverBook; className: string; size?: 'S' | 'M' }) {
+  const { account } = useAccount();
+  const library = account.state === 'ready' ? account.library : null;
   const { id, catalogWork, cover } = book;
   const wrapper = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     const element = wrapper.current;
-    if (!element || !id || cover !== undefined || !catalogWork || !/^OL\d+W$/.test(catalogWork)) return;
+    if (!library || !element || !id || cover !== undefined || !catalogWork || !/^OL\d+W$/.test(catalogWork)) return;
 
     const request = new AbortController();
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry?.isIntersecting) return;
       observer.disconnect();
       void catalog.findBookCover(catalogWork, request.signal).then((result) => {
-        if (!request.signal.aborted) library.setCatalogCover(id, catalogWork, result);
+        if (!request.signal.aborted) return library.setCatalogCover(id, result);
       }).catch(() => { /* Keep the illustrated jacket if the catalog is unavailable. */ });
     });
     observer.observe(element);
     return () => { observer.disconnect(); request.abort(); };
-  }, [id, catalogWork, cover]);
+  }, [id, catalogWork, cover, library]);
 
   const src = isCoverId(cover) ? `https://covers.openlibrary.org/b/id/${cover}-${size}.jpg?default=false` : undefined;
   return (

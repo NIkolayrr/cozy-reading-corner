@@ -1,7 +1,7 @@
-import { expect, legacyBooks, seedBooks, test } from './fixtures.ts';
+import { expect, legacyBooks, seedBooks, signInWithGoogle, test } from './fixtures.ts';
 
 test('keeps the dialog contents visible during dismissal and restores focus afterward', async ({ page }) => {
-  await page.goto('/#/bookshelf');
+  await signInWithGoogle(page);
   const opener = page.getByRole('button', { name: 'Add a book', exact: true });
   await opener.click();
   const dialog = page.getByRole('dialog', { name: 'Add a book' });

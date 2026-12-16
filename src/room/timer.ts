@@ -7,14 +7,14 @@ export const moods = {
 
 export type Mood = keyof typeof moods;
 export interface TimerState {
-  phase: 'idle' | 'running' | 'paused' | 'complete';
+  phase: 'idle' | 'running' | 'paused' | 'complete' | 'ended';
   deadline: number | null;
   remaining: number;
   duration: number;
   mood: Mood;
 }
 type TimerAction = { type: 'start'; minutes: number; mood: Mood; now: number }
-  | { type: 'tick' | 'pause' | 'resume'; now: number }
+  | { type: 'tick' | 'pause' | 'resume' | 'end'; now: number }
   | { type: 'close' };
 
 export const idleTimer: TimerState = { phase: 'idle', deadline: null, remaining: 0, duration: 0, mood: 'starlit' };
@@ -39,6 +39,11 @@ export function timerReducer(timer: TimerState, action: TimerAction): TimerState
     }
     case 'resume':
       return timer.phase === 'paused' ? { ...timer, phase: 'running', deadline: action.now + timer.remaining } : timer;
+    case 'end': {
+      if (timer.phase !== 'running' && timer.phase !== 'paused') return timer;
+      const remaining = remainingAt(timer, action.now);
+      return { ...timer, phase: remaining ? 'ended' : 'complete', deadline: null, remaining };
+    }
     case 'close':
       return idleTimer;
     default:

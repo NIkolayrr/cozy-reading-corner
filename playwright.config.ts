@@ -15,7 +15,7 @@ export default defineConfig({
   ],
   webServer: {
     command: `npm run build -- --outDir ${testBuild} && npm run preview -- --outDir ${testBuild} --host 127.0.0.1 --port 4176 --strictPort --bypass-lock`,
-    env: { VITE_FIREBASE_API_KEY: 'test-firebase-browser-key' },
+    env: { VITE_FIREBASE_EMULATORS: 'true', VITE_FIREBASE_API_KEY: 'test-firebase-browser-key' },
     url: baseURL,
     reuseExistingServer: false,
   },

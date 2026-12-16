@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { catalog, type CatalogBook } from '../data/catalog.ts';
-import { library, type Book, type Genre } from '../data/library.ts';
+import type { Book, Genre } from '../data/library.ts';
+import { useLibrary } from '../shared/useLibrary.ts';
 import { Dialog } from '../shared/Dialog.tsx';
 import { withTimeout } from '../shared/requests.ts';
 import { CatalogResults, GenreOptions } from './BookPresentation.tsx';
@@ -14,6 +15,8 @@ type Props = {
 };
 
 function AddBookContents({ initialBook, books, onDismiss, onSaved }: Omit<Props, 'session'> & { initialBook?: CatalogBook }) {
+  const { library } = useLibrary();
+  const [saving, setSaving] = useState(false);
   const [selected, setSelected] = useState<CatalogBook | null | undefined>(initialBook);
   const [results, setResults] = useState<CatalogBook[]>([]);
   const [catalogFeedback, setCatalogFeedback] = useState('');
@@ -69,14 +72,13 @@ function AddBookContents({ initialBook, books, onDismiss, onSaved }: Omit<Props,
   }
 
   async function suggest() {
-    const authors = catalog.authorsFrom(library.getSnapshot());
+    const authors = catalog.authorsFrom(books);
     if (!authors.length) { setCatalogFeedback('Add a book with an author to get suggestions from your shelf.'); return; }
     const author = authors[suggestionIndex % authors.length];
     const page = Math.floor(suggestionIndex / authors.length) + 1;
     const loaded = await loadCatalog(async (signal) => {
       const matches = await catalog.byAuthor(author, page, signal);
-      const owned = library.getSnapshot();
-      return matches.filter((result) => !catalog.owns(owned, result)).slice(0, 6);
+      return matches.filter((result) => !catalog.owns(books, result)).slice(0, 6);
     }, `Finding more by ${author.author}…`, (matches) => matches.length ? `More by ${author.author}` : `No new matches by ${author.author}. Try more suggestions.`);
     if (loaded) setSuggestionIndex((index) => index + 1);
   }
@@ -89,7 +91,7 @@ function AddBookContents({ initialBook, books, onDismiss, onSaved }: Omit<Props,
     setSelected(book);
   }
 
-  function save(event: FormEvent<HTMLFormElement>) {
+  async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const title = String(form.get('title') ?? '').trim();
@@ -102,9 +104,11 @@ function AddBookContents({ initialBook, books, onDismiss, onSaved }: Omit<Props,
       return;
     }
 
+    if (saving) return;
+    setSaving(true);
     try {
       const metadata = selected?.title === title && selected.author === author ? selected : undefined;
-      const book = library.addBook({ ...metadata, title, author, totalPages,
+      const book = await library.addBook({ ...metadata, title, author, totalPages,
         shelf: form.has('favorite') ? 'favorites' : 'next', genre: form.get('genre') as Genre | '' });
       if (selected && results.includes(selected)) {
         setCatalogFeedback(`Added ${book.title}.`);
@@ -114,7 +118,9 @@ function AddBookContents({ initialBook, books, onDismiss, onSaved }: Omit<Props,
         onDismiss();
       }
     } catch {
-      setAddFeedback('Couldn’t save this book in this browser.');
+      setAddFeedback('Couldn’t save this book. Try again.');
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -147,8 +153,8 @@ function AddBookContents({ initialBook, books, onDismiss, onSaved }: Omit<Props,
           <label className="library-checkbox"><input name="favorite" type="checkbox" /> Add to Favorites</label>
           <p className="library-feedback" id="add-book-feedback" role="alert">{addFeedback}</p>
           <div className="library-form-actions">
-            <button className="library-button" id="back-to-catalog" type="button" onClick={() => edit(undefined)}>Back to search</button>
-            <button className="library-button library-button-primary" ref={saveButton} type="submit">Save book</button>
+            <button className="library-button" id="back-to-catalog" disabled={saving} type="button" onClick={() => edit(undefined)}>Back to search</button>
+            <button className="library-button library-button-primary" ref={saveButton} disabled={saving} type="submit">{saving ? 'Saving…' : 'Save book'}</button>
           </div>
         </form>
       )}

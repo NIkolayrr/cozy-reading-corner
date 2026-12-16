@@ -1,6 +1,56 @@
+# Dependencies, builds and caches
 node_modules/
 dist/
+.vite/
+.cache/
+*.tsbuildinfo
+.eslintcache
+
+# Local settings and credentials
+.env
+.env.*
+.npmrc
+*.pem
+*.key
+*.p12
+*.pfx
+*firebase-adminsdk*.json
+*service-account*.json
+*service_account*.json
+*serviceAccount*.json
+application_default_credentials.json
+client_secret*.json
+credentials.json
+secrets/
+
+# Private Firebase deployment files and local emulator data
+.firebaserc
+firebase.json
+firestore.rules
+firestore.indexes.json
+storage.rules
+database.rules.json
+.firebase/
+firebase-export-*/
+emulator-data/
+auth_export/
+firestore_export/
+firebase-export-metadata.json
+
+# Logs, test reports and browser sessions
+*.log
+*.log.*
+coverage/
 playwright-report/
+playwright/.auth/
+blob-report/
 test-results/
-.env.local
-.env.*.local
+
+# Local tools and operating system files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+*~

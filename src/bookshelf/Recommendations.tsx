@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { catalog, type CatalogBook } from '../data/catalog.ts';
-import { library, type Book } from '../data/library.ts';
+import type { Book } from '../data/library.ts';
 import { withTimeout } from '../shared/requests.ts';
 import { CatalogResults } from './BookPresentation.tsx';
 
@@ -13,14 +13,13 @@ export function Recommendations({ active, books, onAdd }: { active: boolean; boo
   const opened = useRef(false);
 
   const load = useCallback(async () => {
-    const owned = library.getSnapshot();
-    if (request.current || !owned.length) return;
+    if (request.current || !books.length) return;
     const controller = new AbortController();
     request.current = controller;
     setLoading(true);
     setPicks([]);
     try {
-      const { results, reason } = await withTimeout((signal) => catalog.recommend(owned, round, signal), controller);
+      const { results, reason } = await withTimeout((signal) => catalog.recommend(books, round, signal), controller);
       if (request.current !== controller) return;
       setPicks(results);
       setMessage(results.length ? reason : 'No new matches this round. Try more recommendations.');
@@ -33,7 +32,7 @@ export function Recommendations({ active, books, onAdd }: { active: boolean; boo
         setLoading(false);
       }
     }
-  }, [round]);
+  }, [round, books]);
 
   useEffect(() => {
     if (!active) opened.current = false;

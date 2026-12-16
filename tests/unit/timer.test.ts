@@ -23,3 +23,15 @@ test('formats short and long countdowns without skipping a partial second', () =
   assert.equal(formatTime(3_599_900, 7_200_000), '1:00:00');
   assert.equal(formatTime(3_599_000, 7_200_000), '0:59:59');
 });
+
+test('ending early stops the clock without treating it as a completed countdown', () => {
+  const running = timerReducer(idleTimer, { type: 'start', minutes: 1, mood: 'starlit', now: 0 });
+  const ended = timerReducer(running, { type: 'end', now: 10_000 });
+  assert.equal(ended.phase, 'ended');
+  assert.equal(ended.remaining, 50_000);
+  assert.equal(ended.deadline, null);
+  assert.equal(timerReducer(ended, { type: 'tick', now: 65_000 }), ended);
+  const paused = timerReducer(running, { type: 'pause', now: 10_000 });
+  assert.deepEqual(timerReducer(paused, { type: 'end', now: 65_000 }), ended);
+  assert.equal(timerReducer(running, { type: 'end', now: 65_000 }).phase, 'complete');
+});

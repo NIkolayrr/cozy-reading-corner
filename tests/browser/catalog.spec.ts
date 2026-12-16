@@ -1,4 +1,4 @@
-import { expect, legacyBooks, seedBooks, test } from './fixtures.ts';
+import { expect, legacyBooks, seedBooks, signInWithGoogle, test } from './fixtures.ts';
 
 const atlas = { key: '/works/OL81W', title: 'The Frost Atlas', author_name: ['Rowan Gray'], author_key: ['OL21A'], first_publish_year: 2011, subject: ['Nature'], cover_i: 810 };
 const guest = { key: '/works/OL82W', title: 'The Unseen Gate', author_name: ['Phyllis Miller'], first_publish_year: 2013, subject: ['Fantasy'] };
@@ -86,7 +86,7 @@ test('recovers covers for older catalog entries and falls back when an image is 
 });
 
 test('draws, keeps, and clears reading challenges across reloads', async ({ page }) => {
-  await page.goto('/#/bookshelf');
+  await signInWithGoogle(page);
   await page.getByRole('button', { name: 'Draw a challenge' }).click();
   const dialog = page.getByRole('dialog', { name: 'Your next read' });
   const title = dialog.locator('#reading-challenge-title');

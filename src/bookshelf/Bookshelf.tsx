@@ -2,7 +2,8 @@ import { useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import type { CatalogBook } from '../data/catalog.ts';
 import type { Book } from '../data/library.ts';
-import { useLibrary } from '../shared/useLibrary.ts';
+import { ImportShelf, ShelfAccess } from './ShelfAccess.tsx';
+import { useAccount, useLibrary } from '../shared/useLibrary.ts';
 import { AddBookDialog } from './AddBookDialog.tsx';
 import { BookDialog } from './BookDialog.tsx';
 import { CurrentReading } from './CurrentReading.tsx';
@@ -11,7 +12,12 @@ import { Recommendations } from './Recommendations.tsx';
 import { ShelfCabinet, type ShelfView } from './ShelfCabinet.tsx';
 
 export function Bookshelf() {
-  const books = useLibrary();
+  const { account } = useAccount();
+  return account.state === 'ready' ? <PrivateShelf key={account.user.uid} /> : <ShelfAccess />;
+}
+
+function PrivateShelf() {
+  const { books } = useLibrary();
   const [view, setView] = useState<ShelfView>('all');
   const [feedback, setFeedback] = useState('');
   const [addSession, setAddSession] = useState<{ recommended?: CatalogBook } | null>(null);
@@ -57,6 +63,7 @@ export function Bookshelf() {
             </div>
           </div>
         </div>
+        <ImportShelf />
         <ReadingChallenge deck={challenge} />
         <CurrentReading books={books} onOpenBook={(item) => openBook(item, true)} />
         <ShelfCabinet books={books} view={view} onView={setView} feedback={feedback} onFeedback={setFeedback} onOpenBook={openBook} />

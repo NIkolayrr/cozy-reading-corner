@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { startTransition, useEffect, useOptimistic, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { catalog, type CommunityRating } from '../data/catalog.ts';
-import { library, pageLabel, ratingOf, statuses, statusOf, type Book, type Genre, type ReadingStatus } from '../data/library.ts';
+import { pageLabel, ratingOf, statuses, statusOf, type Book, type Genre, type ReadingStatus } from '../data/library.ts';
+import { useLibrary } from '../shared/useLibrary.ts';
 import { bookSearch, routes } from '../routes.ts';
 import { Dialog } from '../shared/Dialog.tsx';
 import { numberField } from '../shared/forms.ts';
@@ -40,39 +41,49 @@ function PublicRating({ workId }: { workId?: string }) {
 }
 
 function BookDetails({ book, onDismiss, onSaved }: { book: Book; onDismiss: () => void; onSaved: (message: string) => void }) {
+  const { library } = useLibrary();
+  const [saving, setSaving] = useState(false);
   const [draftPage, setDraftPage] = useState<string>();
   const [feedback, setFeedback] = useState('');
   const firstStar = useRef<HTMLInputElement>(null);
   const status = statusOf(book);
-  const rating = ratingOf(book);
+  const [rating, showRating] = useOptimistic(ratingOf(book));
   const favorite = book.shelf === 'favorites';
 
-  function savePage(event: FormEvent<HTMLFormElement>) {
+  async function savePage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (saving) return;
+    setSaving(true);
     try {
-      const saved = library.setPage(book.id, numberField(event.currentTarget, 'page'));
+      const saved = await library.setPage(book.id, numberField(event.currentTarget, 'page'));
       onSaved(saved.status === 'read' && status !== 'read'
         ? `Saved page ${saved.page}. Moved ${book.title} to Read.`
         : `Saved page ${saved.page} for ${book.title}.`);
       onDismiss();
     } catch (error) {
-      setFeedback(error instanceof Error && error.name === 'Error' ? error.message : 'Couldn’t save your progress in this browser.');
+      setFeedback(error instanceof Error && error.name === 'Error' ? error.message : 'Couldn’t save your progress. Try again.');
+    } finally {
+      setSaving(false);
     }
   }
 
-  function finish() {
+  async function finish() {
+    if (saving) return;
+    setSaving(true);
     try {
-      library.finishBook(book.id);
+      await library.finishBook(book);
       onSaved(`Moved ${book.title} to Read.`);
       onDismiss();
     } catch {
-      setFeedback('Couldn’t mark this book as finished in this browser.');
+      setFeedback('Couldn’t mark this book as finished. Try again.');
+    } finally {
+      setSaving(false);
     }
   }
 
-  function saveDetail(update: () => unknown, message: string, error: string) {
+  async function saveDetail(update: () => unknown, message: string, error: string) {
     try {
-      update();
+      await update();
       setFeedback(message);
     } catch {
       setFeedback(error);
@@ -80,11 +91,14 @@ function BookDetails({ book, onDismiss, onSaved }: { book: Book; onDismiss: () =
   }
 
   function saveRating(value: number) {
-    saveDetail(
-      () => library.setRating(book.id, value),
-      value ? `Saved your rating of ${value} out of 5.` : 'Cleared your rating.',
-      'Couldn’t save your rating in this browser.',
-    );
+    startTransition(async () => {
+      showRating(value);
+      await saveDetail(
+        () => library.setRating(book.id, value),
+        value ? `Saved your rating of ${value} out of 5.` : 'Cleared your rating.',
+        'Couldn’t save your rating. Try again.',
+      );
+    });
     if (!value) firstStar.current?.focus();
   }
 
@@ -106,7 +120,7 @@ function BookDetails({ book, onDismiss, onSaved }: { book: Book; onDismiss: () =
           <label>Reading status
             <select name="readingStatus" value={status} onChange={(event) => {
               const next = event.target.value as ReadingStatus;
-              saveDetail(() => library.setStatus(book.id, next), `Moved to ${statuses[next]}.`, 'Couldn’t save your reading status in this browser.');
+              saveDetail(() => library.setStatus(book.id, next), `Moved to ${statuses[next]}.`, 'Couldn’t save your reading status. Try again.');
             }}>
               {Object.entries(statuses).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
             </select>
@@ -115,7 +129,7 @@ function BookDetails({ book, onDismiss, onSaved }: { book: Book; onDismiss: () =
         <label>Genre
           <select name="genre" value={book.genre ?? ''} onChange={(event) => {
             const value = event.target.value as Genre | '';
-            saveDetail(() => library.setGenre(book.id, value), 'Saved genre.', 'Couldn’t save the genre in this browser.');
+            saveDetail(() => library.setGenre(book.id, value), 'Saved genre.', 'Couldn’t save the genre. Try again.');
           }}><GenreOptions /></select>
         </label>
         <fieldset className="book-rating">
@@ -135,16 +149,16 @@ function BookDetails({ book, onDismiss, onSaved }: { book: Book; onDismiss: () =
         </fieldset>
         <p className="library-feedback" id="book-progress-feedback" role="status">{feedback}</p>
         <div className="library-form-actions">
-          <button className="library-button library-button-primary" type="submit">Save page</button>
+          <button className="library-button library-button-primary" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save page'}</button>
           {status === 'reading' ? (
-            <button className="library-button" id="finish-book" type="button" onClick={finish}>Mark as finished</button>
+            <button className="library-button" id="finish-book" type="button" disabled={saving} onClick={finish}>Mark as finished</button>
           ) : (
             <Link className="library-button" id="read-shelf-book" to={{ pathname: routes.room, search: bookSearch(book.id), hash: '#reading-timer' }}>Start reading</Link>
           )}
           <button className="library-button" id="favorite-book" type="button" aria-pressed={favorite} onClick={() => saveDetail(
             () => library.setFavorite(book.id, !favorite),
             favorite ? 'Removed from Favorites.' : 'Added to Favorites.',
-            'Couldn’t save your favorite in this browser.',
+            'Couldn’t save your favorite. Try again.',
           )}>Favorite</button>
         </div>
       </form>

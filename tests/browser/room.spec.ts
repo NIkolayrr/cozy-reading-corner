@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, seedBooks, test } from './fixtures.ts';
+import { expect, legacyBooks, seedBooks, test } from './fixtures.ts';
 
 async function setTimerTime(page: Page, time: number) {
   // Advance the timer's wall clock while keeping browser animation timing real.
@@ -9,7 +9,10 @@ async function setTimerTime(page: Page, time: number) {
 
 test('switches routes and goes back without reloading the document', async ({ page }) => {
   const documents: string[] = [];
-  page.on('request', (request) => { if (request.resourceType() === 'document') documents.push(request.url()); });
+  page.on('request', (request) => {
+    // Firebase can preload its sign-in iframe on mobile.
+    if (request.isNavigationRequest() && request.frame() === page.mainFrame()) documents.push(request.url());
+  });
   await page.goto('/');
   const navigation = page.getByRole('navigation', { name: 'Main' });
   await expect(navigation.getByRole('link', { name: 'Reading Room' })).toHaveAttribute('aria-current', 'page');
@@ -45,6 +48,7 @@ test('keeps old links and refreshable book routes working', async ({ page }) => 
   await page.goto('/index.html?book=later#reading-timer');
   await expect(page).toHaveURL(/\/#\/\?book=later#reading-timer$/);
   await expect(page.getByRole('link', { name: 'Reading Winter Atlas' })).toBeVisible();
+  await expect(page.getByText('Start at page 1')).toBeVisible();
   await page.getByRole('link', { name: 'Reading Winter Atlas' }).click();
   await expect(page).toHaveURL(/\/#\/bookshelf\?book=later$/);
   const winter = page.getByRole('dialog', { name: 'Winter Atlas' });
@@ -69,14 +73,18 @@ test('the reading avatar holds the selected book without changing the room mood'
   await expect(session.locator('.reading-avatar-art')).toBeVisible();
   await expect(session.locator('.reading-avatar-art')).toHaveJSProperty('naturalWidth', 700);
   await expect(session.locator('.reading-avatar-cover')).toHaveCount(0);
+  await expect(session.locator('.reading-bookmark')).toHaveCount(0);
   await session.getByRole('button', { name: 'End session' }).click();
   await expect(start).toBeFocused();
 
   await page.locator('label[for="mood-woodland"]').click();
   await page.getByRole('combobox', { name: 'Book for this session' }).selectOption('reading');
+  await expect(page.getByText('Page 47 of 80', { exact: true })).toBeVisible();
   await expect(page.getByRole('checkbox', { name: 'Match book cover' })).toHaveCount(0);
   await start.click();
   await expect(session.getByText('The Lantern Room', { exact: true })).toBeVisible();
+  await expect(session.getByText('Page 47 of 80', { exact: true })).toBeInViewport();
+  expect(await session.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   await expect(session.locator('#reading-session-mood')).toHaveText('✧ Woodland');
   await expect(session.locator('.reading-avatar-cover img')).toHaveAttribute('data-loaded', 'true');
 });
@@ -144,6 +152,7 @@ test('pauses ambient motion and runs, pauses, resumes, chimes, and saves reading
   await setTimerTime(page, now + 12_000);
   await expect(clock).toHaveText(/00:4[6-8]/);
   await session.getByRole('button', { name: 'Pause', exact: true }).click();
+  await expect(session.getByText('Page 47 of 80', { exact: true })).toBeVisible();
   const pausedTime = await clock.textContent();
   await setTimerTime(page, now + 22_000);
   await expect(clock).toHaveText(pausedTime ?? '');
@@ -158,9 +167,80 @@ test('pauses ambient motion and runs, pauses, resumes, chimes, and saves reading
   await session.getByRole('button', { name: 'Done' }).click();
   await expect(session).toBeHidden();
   await expect(page.getByRole('button', { name: 'Start reading' })).toBeFocused();
+  await expect(page.getByText('Page 56 of 80', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Reading The Lantern Room' }).click();
   await expect(page).toHaveURL(/\/#\/bookshelf\?book=reading$/);
   await expect(page.getByRole('dialog', { name: 'The Lantern Room' }).getByLabel('Current page')).toHaveValue('56');
+});
+
+test('offers the current read at timeout without a preselection and saves the last page', async ({ page }) => {
+  await seedBooks(page);
+  const now = Date.now();
+  await setTimerTime(page, now);
+  await page.goto('/');
+  await expect(page.getByLabel('Book for this session')).toHaveValue('');
+  await page.getByLabel('Reading timer in minutes').fill('1');
+  await page.getByRole('button', { name: 'Start reading' }).click();
+  await setTimerTime(page, now + 61_000);
+
+  const dialog = page.getByRole('dialog', { name: 'Reading timer' });
+  await expect(dialog.getByRole('heading', { name: 'Update progress' })).toBeVisible();
+  await expect(dialog.getByText('The Lantern Room')).toBeVisible();
+  await expect(dialog.getByText('Page 47 of 80')).toBeVisible();
+  const currentPage = dialog.getByLabel('Current page');
+  await expect(currentPage).toHaveValue('47');
+  await expect(dialog.getByRole('button', { name: 'Save page' })).toBeInViewport();
+  expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await currentPage.fill('81');
+  await dialog.getByRole('button', { name: 'Save page' }).click();
+  expect(await currentPage.evaluate(input => input.matches(':invalid'))).toBe(true);
+  await currentPage.fill('80');
+  await currentPage.press('Enter');
+  await expect(dialog.getByText('Saved page 80. Moved to Read.')).toBeVisible();
+  await expect(dialog.getByText('Page 80 of 80')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Done' }).click();
+  await expect(dialog).toBeHidden();
+  await page.goto('/#/bookshelf?book=reading');
+  await page.reload();
+  await expect(page.getByLabel('Reading status')).toHaveValue('read');
+  await expect(page.getByLabel('Current page')).toHaveValue('80');
+});
+
+test('lets the reader choose between current books at timeout and end a selected book early', async ({ page }) => {
+  await seedBooks(page, [legacyBooks[0], { ...legacyBooks[1], status: 'reading', page: 7 }]);
+  const now = Date.now();
+  await setTimerTime(page, now);
+  await page.goto('/');
+  const select = page.getByLabel('Book for this session');
+  await expect(select).toBeVisible();
+  await page.getByLabel('Reading timer in minutes').fill('1');
+  const start = page.getByRole('button', { name: 'Start reading' });
+  await start.click();
+  await setTimerTime(page, now + 61_000);
+  const dialog = page.getByRole('dialog', { name: 'Reading timer' });
+  await expect(dialog.getByLabel('Current page')).toHaveCount(0);
+  await dialog.getByLabel('Book you read').selectOption('later');
+  await expect(dialog.getByLabel('Current page')).toHaveValue('7');
+  await dialog.getByLabel('Current page').fill('21');
+  await dialog.getByRole('button', { name: 'Save page' }).click();
+  await expect(dialog.getByText('Saved page 21.')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Done' }).click();
+
+  await select.selectOption('later');
+  await start.click();
+  await expect(dialog.getByText('Page 21', { exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await select.selectOption('reading');
+  await start.click();
+  await dialog.getByRole('button', { name: 'Pause', exact: true }).click();
+  await dialog.getByRole('button', { name: 'End session' }).click();
+  await expect(dialog.getByText('Session ended')).toBeVisible();
+  await expect(dialog.getByLabel('Current page')).toHaveValue('47');
+  await dialog.getByLabel('Current page').fill('50');
+  await dialog.getByRole('button', { name: 'Save page' }).click();
+  await expect(dialog.getByText('Saved page 50.')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Done' }).click();
+  await expect(start).toBeFocused();
 });
 
 test('respects reduced motion and permits closing and starting another session', async ({ page }) => {
@@ -202,6 +282,8 @@ test('sends the existing timer events through Firebase Analytics', async ({ page
   await page.getByRole('button', { name: 'Start reading' }).click();
   await setTimerTime(page, now + 61_000);
   await expect(page.getByText('Time’s up!')).toBeVisible();
+  await expect(page.getByLabel('Current page')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Done' })).toBeFocused();
   await expect.poll(() => page.evaluate(() => {
     const { dataLayer } = window as Window & { dataLayer?: ArrayLike<unknown>[] };
     return dataLayer?.filter((item) => item[0] === 'event').map((item) => item[1]);

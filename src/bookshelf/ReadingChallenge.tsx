@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
+import { useLibrary } from '../shared/useLibrary.ts';
 import { Dialog } from '../shared/Dialog.tsx';
 import { easeOut } from '../shared/motion.ts';
 
@@ -19,30 +20,15 @@ const challenges = [
 ];
 
 type Challenge = typeof challenges[number];
-const storageKey = 'cozy-reading-corner-challenge';
-
-function readKeptChallenge() {
-  try {
-    const id = localStorage.getItem(storageKey);
-    return challenges.find((challenge) => challenge.id === id);
-  } catch {
-    return undefined;
-  }
-}
 
 export function useChallengeDeck() {
-  const [kept, setKept] = useState(readKeptChallenge);
+  const { library, challenge } = useLibrary();
+  const kept = challenges.find((entry) => entry.id === challenge);
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
   const [current, setCurrent] = useState<Challenge>();
   const [open, setOpen] = useState(false);
   const remaining = useRef([...challenges]);
-
-  useEffect(() => {
-    function onStorage(event: StorageEvent) {
-      if (event.key === storageKey || event.key === null) setKept(readKeptChallenge());
-    }
-    window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
-  }, []);
 
   function draw() {
     if (!remaining.current.length) remaining.current = challenges.filter((challenge) => challenge.id !== current?.id);
@@ -52,20 +38,27 @@ export function useChallengeDeck() {
   }
 
   function openDeck() {
+    setError('');
     draw();
     setOpen(true);
   }
 
-  function keep(challenge?: Challenge) {
-    setKept(challenge);
+  async function keep(next?: Challenge) {
+    if (saving) return;
+    setError('');
+    setSaving(true);
     try {
-      if (challenge) localStorage.setItem(storageKey, challenge.id);
-      else localStorage.removeItem(storageKey);
-    } catch { /* The selection is still available for the visit. */ }
-    setOpen(false);
+      await library.setChallenge(next?.id ?? null);
+      setOpen(false);
+      if (!next) document.getElementById('draw-reading-challenge')?.focus();
+    } catch {
+      setError('Couldn’t save your challenge. Try again.');
+    } finally {
+      setSaving(false);
+    }
   }
 
-  return { kept, current, open, openDeck, draw, keep, dismiss: () => setOpen(false) };
+  return { kept, current, open, openDeck, draw, keep, error, saving, dismiss: () => setOpen(false) };
 }
 
 export function ReadingChallenge({ deck }: { deck: ReturnType<typeof useChallengeDeck> }) {
@@ -77,11 +70,9 @@ export function ReadingChallenge({ deck }: { deck: ReturnType<typeof useChalleng
           <h2 id="kept-challenge-title">{deck.kept?.title}</h2>
           <p id="kept-challenge-prompt">{deck.kept?.prompt}</p>
         </div>
-        <button className="library-button" id="clear-reading-challenge" type="button" aria-label="Clear reading challenge" onClick={() => {
-          deck.keep();
-          document.getElementById('draw-reading-challenge')?.focus();
-        }}>Clear</button>
+        <button className="library-button" id="clear-reading-challenge" type="button" aria-label="Clear reading challenge" disabled={deck.saving} onClick={() => deck.keep()}>Clear</button>
       </aside>
+      {!deck.open && deck.error && <p role="alert">{deck.error}</p>}
       <Dialog className="library-dialog challenge-dialog" id="reading-challenge-dialog" aria-labelledby="reading-challenge-heading" open={deck.open} onDismiss={deck.dismiss}>
         <div className="library-dialog-heading">
           <h2 id="reading-challenge-heading">Your next read</h2>
@@ -101,9 +92,10 @@ export function ReadingChallenge({ deck }: { deck: ReturnType<typeof useChalleng
             </motion.div>
           )}
         </div>
+        {deck.error && <p role="alert">{deck.error}</p>}
         <div className="library-form-actions challenge-actions">
-          <button className="library-button" id="draw-another-challenge" type="button" onClick={deck.draw}>Draw again</button>
-          <button className="library-button library-button-primary" id="keep-reading-challenge" type="button" onClick={() => deck.keep(deck.current)}>Keep challenge</button>
+          <button className="library-button" id="draw-another-challenge" type="button" disabled={deck.saving} onClick={deck.draw}>Draw again</button>
+          <button className="library-button library-button-primary" id="keep-reading-challenge" type="button" disabled={deck.saving} onClick={() => deck.keep(deck.current)}>Keep challenge</button>
         </div>
       </Dialog>
     </>
