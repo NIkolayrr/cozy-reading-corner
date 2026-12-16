@@ -66,6 +66,16 @@ test('Firestore denies unauthenticated, cross-account and malformed writes', asy
       expect((await request.get(url, options)).status()).toBe(403);
       expect((await request.patch(url, { ...options, data })).status()).toBe(403);
     }
+    expect((await request.delete(url, { headers })).status()).toBe(403);
+    if (resource === '/books/later') {
+      const wish = { fields: { ...data.fields, status: { stringValue: 'wishlist' } } };
+      expect((await request.patch(url, { headers, data: wish })).status()).toBe(200);
+      for (const token of ['', otherToken]) {
+        const options = token ? { headers: { Authorization: `Bearer ${token}` } } : {};
+        expect((await request.get(url, options)).status()).toBe(403);
+        expect((await request.delete(url, options)).status()).toBe(403);
+      }
+    }
     data.fields.unexpected = { stringValue: 'forbidden' };
     expect((await request.patch(url, { headers, data })).status()).toBe(403);
   }

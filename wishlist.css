@@ -1,0 +1,160 @@
+.wish-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  margin-top: 1rem;
+  padding: clamp(1.25rem, 3vw, 2.4rem);
+  border: 1px solid #e6c29847;
+  border-radius: 0.95rem;
+  background:
+    linear-gradient(95deg, #1d141bf7, #26151ddd 38%, #24151a38 90%),
+    url('./assets/christmas.webp') center 53% / cover;
+  color: #fff3e1;
+}
+
+.wish-banner h2 {
+  margin: 0;
+  font: 600 clamp(2.1rem, 4vw, 3.2rem)/1 var(--serif);
+}
+
+.wish-banner p, .wish-card p {
+  margin: 0.5rem 0 0;
+  font: 500 0.9rem/1.5 var(--sans);
+}
+
+.wish-banner p {
+  max-width: 32ch;
+  text-shadow: 0 1px 5px #160c17;
+}
+
+.wish-banner .library-button, .wish-actions a, .gift-label {
+  gap: 0.5rem;
+}
+
+.gift-page .wish-banner {
+  margin-top: 0;
+  padding: clamp(1.5rem, 5vw, 4.5rem);
+}
+
+.gift-label {
+  display: inline-flex;
+  align-items: center;
+  margin-bottom: 1.1rem;
+  font: 600 0.8rem var(--sans);
+  color: var(--gold);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.gift-page .wish-banner p {
+  margin-top: 1rem;
+  max-width: 38ch;
+  font-size: 1rem;
+}
+
+.wish-grid {
+  display: grid;
+  position: relative;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 1rem;
+  list-style: none;
+  padding: 0;
+  margin: 1.25rem 0;
+}
+
+.wish-card {
+  display: grid;
+  grid-template-columns: clamp(4.5rem, 8vw, 6.25rem) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(0.8rem, 2vw, 1.4rem);
+  height: 100%;
+  padding: clamp(0.85rem, 1.6vw, 1.35rem);
+  background: linear-gradient(115deg, #e6ba8212, transparent 70%), var(--library-panel);
+  border: 1px solid var(--library-line);
+  border-radius: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.wish-cover {
+  width: 100%;
+  border-radius: 0.18rem 0.38rem 0.38rem 0.18rem;
+  box-shadow: -2px 2px #c7905c66, 0 0.55rem 1rem #110a1459;
+  transform: rotate(-3deg);
+}
+
+.wish-card h3 {
+  margin: 0;
+  font: 600 clamp(1.45rem, 2.1vw, 1.85rem)/1.05 var(--serif);
+}
+
+.wish-card p {
+  color: #d3cad6;
+  margin-top: 0.25rem;
+}
+
+.wish-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.8rem;
+  align-items: center;
+  margin-top: 1rem;
+}
+
+.wish-actions .library-button {
+  padding-inline: 0.8rem;
+  color: var(--gold);
+}
+
+.wish-link {
+  min-height: 2.75rem;
+  padding: 0;
+  background: none;
+  color: #d3cad6;
+  font: 500 0.82rem var(--sans);
+  border: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.wish-copy {
+  display: block;
+  width: 100%;
+  margin: 1rem 0;
+  padding: 0.8rem;
+  resize: vertical;
+  border: 1px solid var(--library-line);
+  border-radius: 0.5rem;
+  color: var(--text);
+  background: #160f18;
+  font: 400 1rem/1.4 var(--sans);
+}
+
+@media (max-width: 30rem) {
+  .library-views {
+    display: grid;
+    grid-template-columns: repeat(4, auto);
+    width: 100%;
+  }
+
+  .library-views .library-button {
+    padding-inline: 0.1rem;
+    font-size: 0.8rem;
+  }
+
+  .wish-banner .library-form-actions {
+    width: 100%;
+  }
+
+  .wish-banner .library-button {
+    flex-grow: 1;
+  }
+}
+
+@media (max-width: 22rem) {
+  .library-views {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

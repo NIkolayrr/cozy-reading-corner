@@ -1,4 +1,4 @@
-export const routes = { room: '/', bookshelf: '/bookshelf' } as const;
+export const routes = { room: '/', bookshelf: '/bookshelf', wishlist: '/wishlist' } as const;
 
 export function bookSearch(bookId: string) {
   return `?${new URLSearchParams({ book: bookId })}`;

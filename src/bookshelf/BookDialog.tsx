@@ -13,6 +13,7 @@ import { GenreOptions } from './BookPresentation.tsx';
 type Props = {
   book?: Book;
   fromCurrentReading: boolean;
+  onWish: () => void;
   onDismiss: () => void;
   onSaved: (message: string) => void;
   returnFocus: () => HTMLElement | null;
@@ -40,7 +41,7 @@ function PublicRating({ workId }: { workId?: string }) {
   );
 }
 
-function BookDetails({ book, onDismiss, onSaved }: { book: Book; onDismiss: () => void; onSaved: (message: string) => void }) {
+function BookDetails({ book, onDismiss, onSaved, onWish }: Pick<Props, 'onDismiss' | 'onSaved' | 'onWish'> & { book: Book }) {
   const { library } = useLibrary();
   const [saving, setSaving] = useState(false);
   const [draftPage, setDraftPage] = useState<string>();
@@ -122,7 +123,7 @@ function BookDetails({ book, onDismiss, onSaved }: { book: Book; onDismiss: () =
               const next = event.target.value as ReadingStatus;
               saveDetail(() => library.setStatus(book.id, next), `Moved to ${statuses[next]}.`, 'Couldn’t save your reading status. Try again.');
             }}>
-              {Object.entries(statuses).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+              {Object.entries(statuses).filter(([id]) => id !== 'wishlist').map(([id, label]) => <option key={id} value={id}>{label}</option>)}
             </select>
           </label>
         </div>
@@ -155,6 +156,20 @@ function BookDetails({ book, onDismiss, onSaved }: { book: Book; onDismiss: () =
           ) : (
             <Link className="library-button" id="read-shelf-book" to={{ pathname: routes.room, search: bookSearch(book.id), hash: '#reading-timer' }}>Start reading</Link>
           )}
+          {status === 'tbr' && book.page === 0 && (
+            <button type="button" className="library-button" disabled={saving} onClick={async () => {
+              setSaving(true);
+              try {
+                await library.moveWish(book.id, 'wishlist');
+                onSaved(`Moved ${book.title} to your wishlist.`);
+                onWish();
+                onDismiss();
+              } catch {
+                setSaving(false);
+                setFeedback('Couldn’t move this book. Try again.');
+              }
+            }}>Move to wishlist</button>
+          )}
           <button className="library-button" id="favorite-book" type="button" aria-pressed={favorite} onClick={() => saveDetail(
             () => library.setFavorite(book.id, !favorite),
             favorite ? 'Removed from Favorites.' : 'Added to Favorites.',
@@ -166,11 +181,11 @@ function BookDetails({ book, onDismiss, onSaved }: { book: Book; onDismiss: () =
   );
 }
 
-export function BookDialog({ book, fromCurrentReading, onDismiss, onSaved, returnFocus }: Props) {
+export function BookDialog({ book, fromCurrentReading, onDismiss, onSaved, onWish, returnFocus }: Props) {
   return (
     <Dialog className="library-dialog" id="book-dialog" aria-labelledby="book-title" open={Boolean(book)} onDismiss={onDismiss}
       focusOnOpen={fromCurrentReading ? 'input[name="page"]' : undefined} returnFocus={returnFocus}>
-      {book && <BookDetails key={book.id} book={book} onDismiss={onDismiss} onSaved={onSaved} />}
+      {book && <BookDetails key={book.id} book={book} onDismiss={onDismiss} onSaved={onSaved} onWish={onWish} />}
     </Dialog>
   );
 }

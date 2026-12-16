@@ -6,7 +6,7 @@ import { Dialog } from '../shared/Dialog.tsx';
 import { withTimeout } from '../shared/requests.ts';
 import { CatalogResults, GenreOptions } from './BookPresentation.tsx';
 
-type AddSession = { recommended?: CatalogBook };
+export type AddSession = { recommended?: CatalogBook; wishlist?: boolean };
 type Props = {
   session: AddSession | null;
   books: Book[];
@@ -14,8 +14,9 @@ type Props = {
   onSaved: (book: Book) => void;
 };
 
-function AddBookContents({ initialBook, books, onDismiss, onSaved }: Omit<Props, 'session'> & { initialBook?: CatalogBook }) {
+function AddBookContents({ recommended: initialBook, wishlist, books, onDismiss, onSaved }: Omit<Props, 'session'> & AddSession) {
   const { library } = useLibrary();
+  const [destination, setDestination] = useState<'wishlist' | 'tbr'>(wishlist ? 'wishlist' : 'tbr');
   const [saving, setSaving] = useState(false);
   const [selected, setSelected] = useState<CatalogBook | null | undefined>(initialBook);
   const [results, setResults] = useState<CatalogBook[]>([]);
@@ -108,9 +109,13 @@ function AddBookContents({ initialBook, books, onDismiss, onSaved }: Omit<Props,
     setSaving(true);
     try {
       const metadata = selected?.title === title && selected.author === author ? selected : undefined;
+      if (destination === 'wishlist' && catalog.owns(books, { ...metadata, title, author })) {
+        setAddFeedback('This book is already on your shelf or wishlist.');
+        return;
+      }
       const book = await library.addBook({ ...metadata, title, author, totalPages,
-        shelf: form.has('favorite') ? 'favorites' : 'next', genre: form.get('genre') as Genre | '' });
-      if (selected && results.includes(selected)) {
+        shelf: form.has('favorite') ? 'favorites' : 'next', genre: form.get('genre') as Genre | '' }, destination);
+      if (destination === 'tbr' && selected && results.includes(selected)) {
         setCatalogFeedback(`Added ${book.title}.`);
         edit(undefined);
       } else {
@@ -127,7 +132,7 @@ function AddBookContents({ initialBook, books, onDismiss, onSaved }: Omit<Props,
   return (
     <>
       <div className="library-dialog-heading">
-        <h2 id="add-book-heading">Add a book</h2>
+        <h2 id="add-book-heading">{wishlist ? 'Add to wishlist' : 'Add a book'}</h2>
         <button className="library-button" type="button" data-close onClick={onDismiss}>Close</button>
       </div>
       <div id="book-catalog" hidden={selected !== undefined}>
@@ -146,15 +151,21 @@ function AddBookContents({ initialBook, books, onDismiss, onSaved }: Omit<Props,
         <form className="library-form" id="add-book-form" onSubmit={save}>
           <label>Title<input ref={titleInput} name="title" type="text" maxLength={240} required defaultValue={selected?.title} /></label>
           <label>Author <span>(optional)</span><input name="author" type="text" maxLength={160} defaultValue={selected?.author} /></label>
+          <label>Save to
+            <select value={destination} onChange={(event) => { setDestination(event.target.value === 'wishlist' ? 'wishlist' : 'tbr'); setAddFeedback(''); }}>
+              <option value="tbr">To be read</option>
+              <option value="wishlist">Wishlist</option>
+            </select>
+          </label>
           <div className="library-form-row">
             <label>Total pages <span>(optional)</span><input name="totalPages" type="number" min="1" step="1" /></label>
             <label>Genre<select name="genre"><GenreOptions /></select></label>
           </div>
-          <label className="library-checkbox"><input name="favorite" type="checkbox" /> Add to Favorites</label>
+          {destination === 'tbr' && <label className="library-checkbox"><input name="favorite" type="checkbox" /> Add to Favorites</label>}
           <p className="library-feedback" id="add-book-feedback" role="alert">{addFeedback}</p>
           <div className="library-form-actions">
             <button className="library-button" id="back-to-catalog" disabled={saving} type="button" onClick={() => edit(undefined)}>Back to search</button>
-            <button className="library-button library-button-primary" ref={saveButton} disabled={saving} type="submit">{saving ? 'Saving…' : 'Save book'}</button>
+            <button className="library-button library-button-primary" ref={saveButton} disabled={saving} type="submit">{saving ? 'Saving…' : destination === 'wishlist' ? 'Save to wishlist' : 'Save book'}</button>
           </div>
         </form>
       )}
@@ -166,7 +177,7 @@ export function AddBookDialog({ session, books, onDismiss, onSaved }: Props) {
   return (
     <Dialog className="library-dialog" id="add-book-dialog" aria-labelledby="add-book-heading" open={session !== null} onDismiss={onDismiss}
       focusOnOpen={session?.recommended ? '#add-book-form button[type="submit"]' : 'input[name="query"]'}>
-      {session && <AddBookContents initialBook={session.recommended} books={books} onDismiss={onDismiss} onSaved={onSaved} />}
+      {session && <AddBookContents {...session} books={books} onDismiss={onDismiss} onSaved={onSaved} />}
     </Dialog>
   );
 }

@@ -1,10 +1,10 @@
 import {
-  arrayUnion, collection, deleteField, doc, onSnapshot, runTransaction, setDoc, updateDoc, writeBatch,
+  arrayRemove, arrayUnion, collection, deleteField, doc, onSnapshot, runTransaction, setDoc, updateDoc, writeBatch,
   type Firestore,
 } from 'firebase/firestore';
 import {
   finishChange, moveBefore, newBook, orderedBooks, pageChange, statusChange,
-  type Book, type BookInput, type Genre, type ReadingStatus,
+  statusOf, type Book, type BookInput, type Genre, type ReadingStatus,
 } from './library.ts';
 
 export interface ShelfData {
@@ -39,14 +39,32 @@ export function cloudLibrary(db: Firestore, uid: string) {
     return () => { stopBooks(); stopSettings(); };
   }
 
-  async function addBook(input: BookInput) {
+  async function addBook(input: BookInput, destination: 'tbr' | 'wishlist' = 'tbr') {
     const entry = doc(books);
-    const book = newBook(input, entry.id);
+    const book = newBook(input, entry.id, destination);
     const batch = writeBatch(db);
     batch.set(entry, book);
     batch.set(settings, { order: arrayUnion(book.id) }, { merge: true });
     await batch.commit();
     return book;
+  }
+
+  function moveWish(id: string, destination: 'wishlist' | 'tbr') {
+    return runTransaction(db, async tx => {
+      const current = (await tx.get(ref(id))).data() as Book | undefined;
+      const expected = destination === 'wishlist' ? 'tbr' : 'wishlist';
+      if (!current || statusOf(current) !== expected || current.page !== 0) {
+        throw new Error('This book has changed since you opened it.');
+      }
+      tx.update(ref(id), { status: destination });
+    });
+  }
+
+  async function removeWish(id: string) {
+    const batch = writeBatch(db);
+    batch.delete(ref(id));
+    batch.update(settings, { order: arrayRemove(id) });
+    await batch.commit();
   }
 
   // Read the latest version for edits that depend on the current status or order.
@@ -87,7 +105,7 @@ export function cloudLibrary(db: Firestore, uid: string) {
   }
 
   return {
-    observe, addBook, setPage, moveBook, importShelf,
+    observe, addBook, moveWish, removeWish, setPage, moveBook, importShelf,
     setChallenge: (challenge: string | null) => setDoc(settings, { challenge }, { merge: true }),
     setStatus: (id: string, status: ReadingStatus) => updateDoc(ref(id), statusChange(status)),
     finishBook: (book: Book) => updateDoc(ref(book.id), finishChange(book)),

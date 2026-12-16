@@ -8,6 +8,7 @@ import { BookCover, jacketFor } from './BookCover.tsx'
 const views = [
   { id: 'all', label: 'All books' },
   { id: 'favorites', label: 'Favorites' },
+  { id: 'wishlist', label: 'Wishlist' },
   { id: 'for-you', label: 'For You' },
 ] as const
 export type ShelfView = (typeof views)[number]['id']
@@ -194,7 +195,7 @@ export function ShelfCabinet({ books, view, onView, onOpenBook, feedback, onFeed
               type='button'
               data-library-view={id}
               aria-pressed={view === id}
-              aria-controls={id === 'for-you' ? 'recommendations' : 'shelf-view'}
+              aria-controls={id === 'wishlist' ? 'wishlist' : id === 'for-you' ? 'recommendations' : 'shelf-view'}
               onClick={() => changeView(id)}
             >
               {label}
@@ -238,7 +239,7 @@ export function ShelfCabinet({ books, view, onView, onOpenBook, feedback, onFeed
       <p className='library-feedback' id='library-feedback' role='status'>
         {feedback}
       </p>
-      <div id='shelf-view' hidden={view === 'for-you'}>
+      <div id='shelf-view' hidden={view === 'for-you' || view === 'wishlist'}>
         <div
           className={`bookshelves${arranging ? ' is-arranging' : ''}`}
           id='bookshelves'

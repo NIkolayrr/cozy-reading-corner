@@ -9,6 +9,7 @@ service cloud.firestore {
 
     match /books/{id} {
       allow read: if signedInOwner();
+      allow delete: if signedInOwner() && resource.data.status == 'wishlist';
       allow create, update: if signedInOwner() && request.resource.data.id == id
         && request.resource.data.keys().hasOnly([
           'id', 'title', 'author', 'page', 'totalPages', 'shelf', 'status', 'genre', 'rating',

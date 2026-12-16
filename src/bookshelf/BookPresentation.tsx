@@ -28,7 +28,8 @@ export function CatalogResults({ results, owned, onSelect, action, busy, recomme
         <AnimatePresence initial={false} mode="popLayout">
           {results.map((book, index) => {
             const alreadyOwned = catalog.owns(owned, book);
-            const label = alreadyOwned ? `${book.title}, on your shelf` : `${action} ${book.title}${book.author ? ` by ${book.author}` : ''}`;
+            const wished = alreadyOwned && catalog.owns(owned.filter(item => item.status === 'wishlist'), book);
+            const label = alreadyOwned ? `${book.title}, on your ${wished ? 'wishlist' : 'shelf'}` : `${action} ${book.title}${book.author ? ` by ${book.author}` : ''}`;
             return (
               <AnimatedListItem key={book.catalogWork ?? `${book.title}-${book.author}-${index}`} layout="position">
                 <button className="catalog-result" type="button" disabled={alreadyOwned} aria-label={label} onClick={() => onSelect(book)}>
@@ -37,7 +38,7 @@ export function CatalogResults({ results, owned, onSelect, action, busy, recomme
                     <strong className="catalog-result-title">{book.title}</strong>
                     <span className="catalog-result-meta">{[book.author, book.year].filter(Boolean).join(' · ')}</span>
                   </span>
-                  <span className="catalog-result-action" aria-hidden="true">{alreadyOwned ? 'On shelf' : action}</span>
+                  <span className="catalog-result-action" aria-hidden="true">{wished ? 'On wishlist' : alreadyOwned ? 'On shelf' : action}</span>
                 </button>
               </AnimatedListItem>
             );

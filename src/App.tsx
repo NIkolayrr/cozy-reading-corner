@@ -6,12 +6,14 @@ import { routes } from './routes.ts';
 import { enterTransition } from './shared/motion.ts';
 import { SiteHeader } from './shared/SiteHeader.tsx';
 
+const SharedWishlist = lazy(async () => ({ default: (await import('./bookshelf/Wishlist.tsx')).SharedWishlist }));
 const Bookshelf = lazy(async () => ({ default: (await import('./bookshelf/Bookshelf.tsx')).Bookshelf }));
 
 export function App() {
   const { pathname, hash } = useLocation();
   const reducedMotion = useReducedMotion();
-  const isBookshelf = pathname === routes.bookshelf;
+  const shared = pathname === routes.wishlist;
+  const isBookshelf = pathname === routes.bookshelf || shared;
 
   useLayoutEffect(() => {
     document.body.classList.toggle('library-page', isBookshelf);
@@ -24,8 +26,8 @@ export function App() {
   }, [pathname, hash]);
 
   useEffect(() => {
-    document.title = isBookshelf ? 'My Bookshelf | Cozy Reading Corner' : 'Cozy Reading Corner | Coming Soon';
-  }, [isBookshelf]);
+    document.title = shared ? 'Book Wishlist | Cozy Reading Corner' : isBookshelf ? 'My Bookshelf | Cozy Reading Corner' : 'Cozy Reading Corner | Coming Soon';
+  }, [isBookshelf, shared]);
 
   return (
     <>
@@ -35,6 +37,7 @@ export function App() {
         <Routes>
           <Route path={routes.room} element={<ReadingRoom />} />
           <Route path={routes.bookshelf} element={<Suspense fallback={<p className="shell library-feedback" role="status">Opening your shelf…</p>}><Bookshelf /></Suspense>} />
+          <Route path={routes.wishlist} element={<Suspense fallback={<p className="shell library-feedback" role="status">Opening wishlist…</p>}><SharedWishlist /></Suspense>} />
           <Route path="*" element={<Navigate to={routes.room} replace />} />
         </Routes>
       </motion.div>

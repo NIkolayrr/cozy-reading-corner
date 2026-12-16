@@ -72,7 +72,7 @@ export function ReadingRoom() {
   const navigate = useNavigate();
   const bookId = search.get('book');
   const { account } = useAccount();
-  const books = account.state === 'ready' ? account.books : [];
+  const books = account.state === 'ready' ? account.books.filter(item => item.status !== 'wishlist') : [];
   const book = books.find((item) => item.id === bookId);
   const bookOptions = books.filter((item) => item.id === bookId || statusOf(item) === 'reading');
   const reducedMotion = useReducedMotion();

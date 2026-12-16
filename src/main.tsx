@@ -11,12 +11,13 @@ import '../account.css';
 import { AccountProvider } from './shared/AccountProvider.tsx';
 import { App } from './App.tsx';
 import { startAnalytics } from './data/analytics.ts';
-import { normalizeReadingRoomUrl } from './routes.ts';
+import { normalizeReadingRoomUrl, routes } from './routes.ts';
 
 const url = normalizeReadingRoomUrl(new URL(window.location.href));
 if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url);
 
-startAnalytics();
+// Keep shared titles out of analytics on gift links.
+if (!url.hash.startsWith(`#${routes.wishlist}`)) startAnalytics();
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <HashRouter>

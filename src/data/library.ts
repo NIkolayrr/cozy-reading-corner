@@ -1,6 +1,6 @@
 export const libraryKey = 'cozy-reading-corner-library';
 
-export const statuses = { tbr: 'To be read', reading: 'Reading', read: 'Read' };
+export const statuses = { tbr: 'To be read', reading: 'Reading', read: 'Read', wishlist: 'Wishlist' };
 export const genres = {
   romance: 'Romance', fantasy: 'Fantasy', science: 'Science fiction', mystery: 'Mystery and suspense',
   historical: 'Historical fiction', horror: 'Horror', literary: 'Literary fiction',
@@ -54,8 +54,8 @@ export function isCoverId(cover: unknown): cover is number {
   return typeof cover === 'number' && Number.isSafeInteger(cover) && cover > 0;
 }
 
-export function newBook({ title, author, totalPages, shelf, genre, catalogWork, catalogAuthor, catalogGenres, cover }: BookInput, id: string): Book {
-  const book: Book = { id, title, totalPages, shelf, page: 0, status: 'tbr' };
+export function newBook({ title, author, totalPages, shelf, genre, catalogWork, catalogAuthor, catalogGenres, cover }: BookInput, id: string, status: 'tbr' | 'wishlist' = 'tbr'): Book {
+  const book: Book = { id, title, totalPages, shelf, page: 0, status };
   if (author !== undefined) book.author = author;
   if (genre !== undefined && (genre === '' || Object.hasOwn(genres, genre))) book.genre = genre;
   if (catalogWork) book.catalogWork = catalogWork;
@@ -75,6 +75,7 @@ export function pageChange(book: Book, page: number) {
     throw new Error('Enter a page number within the book’s range.');
   }
   let status = statusOf(book);
+  if (status === 'wishlist') throw new Error('Move this book to your shelf first.');
   if (book.totalPages && page === book.totalPages) status = 'read';
   else if (page > 0 && status === 'tbr') status = 'reading';
   return { page, ...statusChange(status) };

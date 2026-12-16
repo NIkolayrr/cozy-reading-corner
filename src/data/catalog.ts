@@ -111,7 +111,7 @@ async function byAuthor({ author, catalogAuthor }: Author, page: number, signal:
   return results.filter((book) => (catalogAuthor && book.catalogAuthor === catalogAuthor) || normalized(book.author) === name);
 }
 
-function owns(books: Book[], result: CatalogBook) {
+function owns(books: Book[], result: Pick<CatalogBook, 'title' | 'author' | 'catalogWork'>) {
   const name = normalized(result.title);
   const author = normalized(result.author);
   return books.some((book) => {
