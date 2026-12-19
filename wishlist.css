@@ -29,7 +29,7 @@
   text-shadow: 0 1px 5px #160c17;
 }
 
-.wish-banner .library-button, .wish-actions a, .gift-label {
+.wish-banner .library-button, .gift-label {
   gap: 0.5rem;
 }
 
@@ -99,7 +99,7 @@
   flex-wrap: wrap;
   gap: 0.25rem 0.8rem;
   align-items: center;
-  margin-top: 1rem;
+  margin-top: 0.25rem;
 }
 
 .wish-actions .library-button {

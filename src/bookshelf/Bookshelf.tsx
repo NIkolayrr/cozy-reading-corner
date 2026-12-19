@@ -6,6 +6,7 @@ import { ImportShelf, ShelfAccess } from './ShelfAccess.tsx';
 import { useAccount, useLibrary } from '../shared/useLibrary.ts';
 import { AddBookDialog, type AddSession } from './AddBookDialog.tsx';
 import { BookDialog } from './BookDialog.tsx';
+import type { BookFeedback } from './BookPresentation.tsx';
 import { CurrentReading } from './CurrentReading.tsx';
 import { ReadingChallenge, useChallengeDeck } from './ReadingChallenge.tsx';
 import { Recommendations } from './Recommendations.tsx';
@@ -21,7 +22,7 @@ function PrivateShelf() {
   const books = collection.filter(item => item.status !== 'wishlist');
   const wishes = collection.filter(item => item.status === 'wishlist');
   const [view, setView] = useState<ShelfView>('all');
-  const [feedback, setFeedback] = useState('');
+  const [feedback, setFeedback] = useState<BookFeedback>('');
   const [addSession, setAddSession] = useState<AddSession | null>(null);
   const [search, setSearch] = useSearchParams();
   const [fromCurrentReading, setFromCurrentReading] = useState(false);
@@ -75,7 +76,7 @@ function PrivateShelf() {
       <AddBookDialog session={addSession} books={collection} onDismiss={() => setAddSession(null)} onSaved={(saved) => {
         if (saved.status === 'wishlist') setView('wishlist');
         else if (view === 'wishlist') setView('all');
-        setFeedback(`Added ${saved.title} to ${saved.status === 'wishlist' ? 'your wishlist' : 'TBR'}.`);
+        setFeedback({ added: saved });
       }} />
       <BookDialog book={book} fromCurrentReading={fromCurrentReading} onDismiss={() => setBookId(null)} onSaved={setFeedback} onWish={() => setView('wishlist')} returnFocus={returnFocus} />
     </>

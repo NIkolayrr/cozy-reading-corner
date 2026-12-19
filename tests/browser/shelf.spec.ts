@@ -45,6 +45,8 @@ test('preserves legacy shelves, filters, ratings, progress, and genre themes', a
 
   await current.getByRole('button', { name: /The Lantern Room.*Update progress/ }).click();
   const dialog = page.getByRole('dialog', { name: 'The Lantern Room' });
+  const buy = dialog.getByRole('link', { name: /Buy on Amazon, The Lantern Room by Mara Wells/ });
+  await expect(buy).toHaveAttribute('href', 'https://www.amazon.com/s?i=stripbooks&k=The+Lantern+Room+Mara+Wells&tag=cozyreadin0af-20');
   await expect(dialog.getByRole('link', { name: /4\.2 out of 5 on Open Library/ })).toBeVisible();
   await expect(dialog.getByRole('link', { name: 'Start reading', exact: true })).toHaveCount(0);
   const pageInput = dialog.getByLabel('Current page');
@@ -72,6 +74,7 @@ test('preserves legacy shelves, filters, ratings, progress, and genre themes', a
   await expect(views.getByRole('button', { name: '5 stars', exact: true })).toHaveCount(0);
   await expect(read.locator('.book-spine-title')).toHaveText(['The Lantern Room', 'Old Adventure']);
   await read.getByRole('button', { name: 'The Lantern Room by Mara Wells, your rating 5 out of 5', exact: true }).click();
+  await expect(buy).toBeVisible();
   await expect(dialog.getByLabel('Current page')).toHaveValue('80');
   await dialog.getByRole('button', { name: 'Clear rating' }).click();
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
@@ -96,6 +99,23 @@ test('adds books manually, rearranges the shelf, and chooses unread books', asyn
   await add.getByRole('button', { name: 'Save book' }).click();
   await expect(add).toBeHidden();
   await expect(unread.locator('.book-spine-title')).toHaveText(['Winter Atlas', 'A Quiet Orbit', 'The Paper Garden']);
+  const shopUrl = 'https://www.amazon.com/s?i=stripbooks&k=The+Paper+Garden+Avery+Moss&tag=cozyreadin0af-20';
+  await expect(page.getByRole('link', { name: /Buy on Amazon, The Paper Garden/ })).toHaveAttribute('href', shopUrl);
+  await unread.getByRole('button', { name: 'The Paper Garden by Avery Moss' }).click();
+  const saved = page.getByRole('dialog', { name: 'The Paper Garden' });
+  const purchase = saved.getByRole('link', { name: /Buy on Amazon, The Paper Garden/ });
+  await expect(purchase).toBeInViewport();
+  await expect(purchase).toHaveAttribute('rel', /sponsored/);
+  await expect(saved.getByText(/As an Amazon Associate/)).toBeVisible();
+  // Exercise the new tab locally, without generating a real affiliate click.
+  await page.context().route('https://www.amazon.com/**', route => route.fulfill({ body: 'Book results' }));
+  const opened = page.context().waitForEvent('page');
+  await purchase.click();
+  const shop = await opened;
+  await expect(shop).toHaveURL(shopUrl);
+  await shop.close();
+  await expect(saved).toBeVisible();
+  await saved.getByRole('button', { name: 'Close', exact: true }).click();
 
   await page.getByRole('button', { name: 'Arrange', exact: true }).click();
   await unread.getByRole('button', { name: 'A Quiet Orbit by Lena Alden' }).click();

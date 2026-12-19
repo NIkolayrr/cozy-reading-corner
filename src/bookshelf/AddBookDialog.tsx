@@ -4,7 +4,7 @@ import type { Book, Genre } from '../data/library.ts';
 import { useLibrary } from '../shared/useLibrary.ts';
 import { Dialog } from '../shared/Dialog.tsx';
 import { withTimeout } from '../shared/requests.ts';
-import { CatalogResults, GenreOptions } from './BookPresentation.tsx';
+import { BookFeedback, CatalogResults, GenreOptions } from './BookPresentation.tsx';
 
 export type AddSession = { recommended?: CatalogBook; wishlist?: boolean };
 type Props = {
@@ -20,7 +20,7 @@ function AddBookContents({ recommended: initialBook, wishlist, books, onDismiss,
   const [saving, setSaving] = useState(false);
   const [selected, setSelected] = useState<CatalogBook | null | undefined>(initialBook);
   const [results, setResults] = useState<CatalogBook[]>([]);
-  const [catalogFeedback, setCatalogFeedback] = useState('');
+  const [catalogFeedback, setCatalogFeedback] = useState<BookFeedback>('');
   const [addFeedback, setAddFeedback] = useState('');
   const [loading, setLoading] = useState(false);
   const [suggestionIndex, setSuggestionIndex] = useState(0);
@@ -115,11 +115,11 @@ function AddBookContents({ recommended: initialBook, wishlist, books, onDismiss,
       }
       const book = await library.addBook({ ...metadata, title, author, totalPages,
         shelf: form.has('favorite') ? 'favorites' : 'next', genre: form.get('genre') as Genre | '' }, destination);
+      onSaved(book);
       if (destination === 'tbr' && selected && results.includes(selected)) {
-        setCatalogFeedback(`Added ${book.title}.`);
+        setCatalogFeedback({ added: book });
         edit(undefined);
       } else {
-        onSaved(book);
         onDismiss();
       }
     } catch {
@@ -144,7 +144,7 @@ function AddBookContents({ recommended: initialBook, wishlist, books, onDismiss,
           <button className="library-button" id="suggest-books" type="button" disabled={loading} onClick={suggest}>{suggestionIndex ? 'More suggestions' : 'Suggest from my shelf'}</button>
           <button className="library-button" id="add-book-manually" type="button" onClick={() => edit(null)}>Add manually</button>
         </div>
-        <p className="library-feedback" id="catalog-feedback" role="status">{catalogFeedback}</p>
+        <BookFeedback id="catalog-feedback" feedback={catalogFeedback} />
         <CatalogResults results={results} owned={books} onSelect={edit} action="Select" busy={loading} />
       </div>
       {selected !== undefined && (

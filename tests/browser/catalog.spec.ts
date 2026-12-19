@@ -34,29 +34,42 @@ test('preserves ISBN search, author suggestions, recommendations, and catalog fa
   await add.getByLabel('Total pages (optional)').fill('250');
   await add.getByRole('button', { name: 'Save book' }).click();
   await expect(add.getByRole('button', { name: 'The Frost Atlas, on your shelf' })).toBeDisabled();
+  const savedLink = add.getByRole('link', { name: /Buy on Amazon, The Frost Atlas by Rowan Gray/ });
+  const atlasUrl = 'https://www.amazon.com/s?i=stripbooks&k=The+Frost+Atlas+Rowan+Gray&tag=cozyreadin0af-20';
+  await expect(savedLink).toHaveAttribute('href', atlasUrl);
+  await expect(add.getByText(/As an Amazon Associate/)).toBeVisible();
 
   await query.fill('Unavailable title');
   await query.press('Enter');
   await expect(add.getByText('The catalog didn’t respond. Try again or add the book manually.')).toBeVisible();
+  await expect(savedLink).toHaveCount(0);
   await add.getByRole('button', { name: 'Suggest from my shelf' }).click();
   await expect(add.getByText('No new matches by Rowan Gray. Try more suggestions.')).toBeVisible();
   await add.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(page.getByRole('main').getByRole('link', { name: /Buy on Amazon, The Frost Atlas/ })).toHaveAttribute('href', atlasUrl);
 
   await page.getByRole('button', { name: 'For You', exact: true }).click();
   const results = page.getByRole('region', { name: 'For You' });
   await expect(results.getByText('Fantasy picks inspired by The Lantern Room')).toBeVisible();
   await expect(results.getByRole('button', { name: /Add The Lantern Room/ })).toHaveCount(0);
+  await expect(results.getByRole('link', { name: /Buy on Amazon, The Unseen Gate/ }))
+    .toHaveAttribute('href', 'https://www.amazon.com/s?i=stripbooks&k=The+Unseen+Gate+Phyllis+Miller&tag=cozyreadin0af-20');
+  await expect(results.getByText(/As an Amazon Associate/)).toBeVisible();
   await results.getByRole('button', { name: 'Add The Unseen Gate by Phyllis Miller' }).click();
   await add.getByRole('button', { name: 'Save book' }).click();
   await expect(add).toBeHidden();
   await expect(results.getByText('These books are now on your shelf. Try another round.')).toBeVisible();
+  await expect(page.getByRole('link', { name: /Buy on Amazon, The Unseen Gate/ })).toBeVisible();
   await page.getByRole('button', { name: 'All books', exact: true }).click();
+  await expect(page.getByRole('link', { name: /Buy on Amazon, The Unseen Gate/ })).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'To be read' }).getByRole('button', { name: /The Unseen Gate/ })).toBeVisible();
   await page.reload();
   const atlasSpine = page.getByRole('button', { name: /The Frost Atlas by Rowan Gray/ });
   await atlasSpine.scrollIntoViewIfNeeded();
   await expect(atlasSpine.locator('.book-cover-image')).toHaveAttribute('data-loaded', 'true');
   await atlasSpine.click();
+  await expect(page.getByRole('dialog', { name: atlas.title }).getByRole('link', { name: /Buy on Amazon/ }))
+    .toHaveAttribute('href', atlasUrl);
   await expect(page.getByRole('dialog', { name: atlas.title }).locator('.book-cover-image')).toHaveAttribute('data-loaded', 'true');
 });
 

@@ -28,10 +28,33 @@ test('switches routes and goes back without reloading the document', async ({ pa
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await navigation.getByRole('link', { name: 'Reading Room' }).click();
   await expect(page).toHaveURL(/\/#\/$/);
+  await expect(page).toHaveTitle('Reading Room | Cozy Reading Corner');
   await expect(page.locator('body')).not.toHaveClass('library-page');
   await page.goBack();
   await expect(navigation.getByRole('link', { name: 'My Bookshelf' })).toHaveAttribute('aria-current', 'page');
   expect(documents).toHaveLength(1);
+});
+
+test('sets a reading duration with the minute controls or a custom value', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Reading timer', level: 1 })).toBeVisible();
+  const minutes = page.getByRole('spinbutton', { name: 'Reading timer in minutes' });
+  const shorter = page.getByRole('button', { name: 'Decrease by 5 minutes' });
+  const longer = page.getByRole('button', { name: 'Increase by 5 minutes' });
+  await expect(minutes).toHaveValue('25');
+  await longer.click();
+  await expect(minutes).toHaveValue('30');
+  await minutes.fill('4');
+  await shorter.click();
+  await expect(minutes).toHaveValue('1');
+  await expect(shorter).toBeDisabled();
+  await minutes.fill('179');
+  await longer.click();
+  await expect(minutes).toHaveValue('180');
+  await expect(longer).toBeDisabled();
+  await minutes.fill('18');
+  await page.getByRole('button', { name: 'Start reading' }).click();
+  await expect(page.locator('#reading-session-time-value')).toHaveText('18:00');
 });
 
 test('keeps old links and refreshable book routes working', async ({ page }) => {

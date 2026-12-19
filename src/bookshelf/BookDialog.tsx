@@ -8,7 +8,7 @@ import { Dialog } from '../shared/Dialog.tsx';
 import { numberField } from '../shared/forms.ts';
 import { withTimeout } from '../shared/requests.ts';
 import { BookCover } from './BookCover.tsx';
-import { GenreOptions } from './BookPresentation.tsx';
+import { AmazonBookLink, GenreOptions } from './BookPresentation.tsx';
 
 type Props = {
   book?: Book;
@@ -113,6 +113,7 @@ function BookDetails({ book, onDismiss, onSaved, onWish }: Pick<Props, 'onDismis
         <button className="library-button" type="button" data-close onClick={onDismiss}>Close</button>
       </div>
       <PublicRating workId={book.catalogWork} />
+      <AmazonBookLink book={book} standalone />
       <p id="book-page-summary" className="book-page-summary">{pageLabel(book)}</p>
       {book.totalPages ? <progress className="book-progress" id="book-progress" aria-label="Pages read" max={book.totalPages} value={book.page} /> : null}
       <form className="library-form" id="book-progress-form" onSubmit={savePage}>

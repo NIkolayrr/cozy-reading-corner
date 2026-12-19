@@ -833,6 +833,59 @@
   background: color-mix(in srgb, var(--gold) 12%, transparent);
 }
 
+.amazon-book-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.5rem;
+  font: 600 0.875rem/1.35 var(--sans);
+}
+
+.amazon-book-link a:not(.library-button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.75rem;
+  color: var(--gold);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.amazon-book-link small {
+  color: #d3cad6;
+  font: 500 0.8rem var(--sans);
+}
+
+.recommendations-list .amazon-book-link {
+  padding-inline: 0.55rem;
+}
+
+.amazon-book-link:has(.library-button) {
+  gap: 0.5rem 0.85rem;
+  margin-block: 0.8rem;
+}
+
+.amazon-book-link .library-button {
+  gap: 0.35rem;
+  color: var(--gold);
+  border-color: color-mix(in srgb, var(--gold) 60%, transparent);
+  background: color-mix(in srgb, var(--gold) 8%, transparent);
+}
+
+.amazon-book-link .library-button:hover {
+  background: color-mix(in srgb, var(--gold) 16%, transparent);
+}
+
+.amazon-book-link .library-feedback {
+  flex: 1 1 14rem;
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+#library-feedback, #catalog-feedback {
+  overflow-wrap: anywhere;
+}
+
 .catalog-search {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;

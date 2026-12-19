@@ -7,6 +7,7 @@ import { AnimatedListItem } from '../shared/AnimatedListItem.tsx';
 import { Dialog } from '../shared/Dialog.tsx';
 import { useLibrary } from '../shared/useLibrary.ts';
 import { BookCover } from './BookCover.tsx';
+import { AmazonBookLink, AmazonDisclosure } from './BookPresentation.tsx';
 import '../../wishlist.css';
 
 function GiftIcon() {
@@ -17,14 +18,15 @@ function GiftIcon() {
   );
 }
 
-function GiftItem({ book, children }: { book: GiftBook; children: ReactNode }) {
+function GiftItem({ book, children }: { book: GiftBook; children?: ReactNode }) {
   return (
     <div className="wish-card">
       <BookCover book={{ title: book.title, cover: book.cover }} className="wish-cover" />
       <div>
         <h3 dir="auto">{book.title}</h3>
         {book.author && <p dir="auto">{book.author}</p>}
-        <div className="wish-actions">{children}</div>
+        <AmazonBookLink book={book} />
+        {children && <div className="wish-actions">{children}</div>}
       </div>
     </div>
   );
@@ -123,6 +125,7 @@ export function Wishlist({ wishes, onAdd, onFeedback }: WishlistProps) {
           </button>
         </div>
       </div>
+      {wishes.length > 0 && <AmazonDisclosure />}
       <ul className="wish-grid" aria-label="Books on my wishlist">
         <AnimatePresence mode="popLayout">
           {wishes.map(book => (
@@ -151,20 +154,12 @@ export function SharedWishlist() {
           <p>{books ? 'I’d love to unwrap any of these books.' : 'This wishlist link is incomplete or invalid. Ask your friend to send it again.'}</p>
         </div>
       </div>
-      {books && <ul className="wish-grid" aria-label="Book gift ideas">
-        {books.map((book, index) => {
-          const query = new URLSearchParams({ q: [book.title, book.author, 'book'].filter(Boolean).join(' ') });
-          return (
-            <li key={index}>
-              <GiftItem book={book}>
-                <a className="library-button" href={`https://www.google.com/search?${query}`} target="_blank" rel="noopener noreferrer">
-                  Find this book <span aria-hidden="true">↗</span>
-                </a>
-              </GiftItem>
-            </li>
-          );
-        })}
-      </ul>}
+      {books && <>
+        <AmazonDisclosure />
+        <ul className="wish-grid" aria-label="Book gift ideas">
+          {books.map((book, index) => <li key={index}><GiftItem book={book} /></li>)}
+        </ul>
+      </>}
     </main>
   );
 }

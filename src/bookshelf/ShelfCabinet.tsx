@@ -4,6 +4,7 @@ import { orderedBooks, ratingOf, statusOf, type Book } from '../data/library.ts'
 import { useLibrary } from '../shared/useLibrary.ts';
 import { AnimatedListItem } from '../shared/AnimatedListItem.tsx'
 import { BookCover, jacketFor } from './BookCover.tsx'
+import { BookFeedback } from './BookPresentation.tsx'
 
 const views = [
   { id: 'all', label: 'All books' },
@@ -19,7 +20,7 @@ type Props = {
   view: ShelfView
   onView: (view: ShelfView) => void
   onOpenBook: (book: Book) => void
-  feedback: string
+  feedback: BookFeedback
   onFeedback: (message: string) => void
 }
 
@@ -236,9 +237,7 @@ export function ShelfCabinet({ books, view, onView, onOpenBook, feedback, onFeed
           </div>
         </div>
       </div>
-      <p className='library-feedback' id='library-feedback' role='status'>
-        {feedback}
-      </p>
+      <BookFeedback id="library-feedback" feedback={feedback} />
       <div id='shelf-view' hidden={view === 'for-you' || view === 'wishlist'}>
         <div
           className={`bookshelves${arranging ? ' is-arranging' : ''}`}

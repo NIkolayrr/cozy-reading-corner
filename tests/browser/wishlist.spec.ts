@@ -11,7 +11,9 @@ test('saves wishes separately, shares a guest copy, and moves gifts to TBR', asy
   const tab = page.getByRole('button', { name: 'Wishlist', exact: true });
   const wishlist = page.locator('#wishlist');
   const share = wishlist.getByRole('button', { name: 'Share wishlist' });
+  const disclosure = page.getByRole('main').getByText('As an Amazon Associate I earn from qualifying purchases.');
   await tab.click();
+  await expect(disclosure).toHaveCount(0);
   await expect(share).toBeDisabled();
   await wishlist.getByRole('button', { name: 'Add to wishlist' }).click();
   const dialog = page.getByRole('dialog');
@@ -26,6 +28,14 @@ test('saves wishes separately, shares a guest copy, and moves gifts to TBR', asy
   await dialog.getByRole('button', { name: 'Move to wishlist' }).click();
   await expect(wishlist.getByRole('listitem')).toHaveCount(2);
   await expect(page.locator('#library-feedback')).toContainText('Moved Winter Atlas');
+  await expect(disclosure).toBeVisible();
+  const amazon = wishlist.getByRole('link', { name: /Buy on Amazon, Снежната кралица/ });
+  await expect(amazon).toHaveAttribute('rel', /sponsored/);
+  await expect(amazon).toHaveAttribute('target', '_blank');
+  const url = new URL((await amazon.getAttribute('href'))!);
+  expect(url.origin).toBe('https://www.amazon.com');
+  expect(url.searchParams.get('k')).toBe('Снежната кралица Hans Christian Andersen');
+  expect(url.searchParams.get('tag')).toBe('cozyreadin0af-20');
   await share.click();
   const link = await dialog.getByLabel('Wishlist link').inputValue();
   await dialog.getByRole('button', { name: 'Copy link' }).click();
@@ -48,11 +58,16 @@ test('saves wishes separately, shares a guest copy, and moves gifts to TBR', asy
   await expect(page.getByRole('heading', { name: 'Снежната кралица' })).toBeVisible();
   await expect(page.getByText('Winter Atlas')).toBeVisible();
   await expect(page.getByText('The Lantern Room')).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Find this book' })).toHaveCount(2);
+  await expect(disclosure).toBeVisible();
+  await expect(page.getByRole('link', { name: /Buy on Amazon/ })).toHaveCount(2);
+  await expect(page.getByRole('link', { name: /Снежната кралица/ })).toHaveAttribute('href', url.href);
+  await expect(page.getByText('(paid link)', { exact: true })).toHaveCount(2);
   await expect(page.getByRole('main').getByRole('button')).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.goto('/#/wishlist?list=bad');
   await expect(page.getByText(/incomplete or invalid/)).toBeVisible();
+  await expect(disclosure).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /Buy on Amazon/ })).toHaveCount(0);
 });
 
 test('adds catalog covers and supports native sharing or manual copying', async ({ page }) => {
@@ -86,5 +101,5 @@ test('adds catalog covers and supports native sharing or manual copying', async 
   await page.goto(link);
   await expect(page.getByRole('heading', { name: 'The Snowfall' })).toBeVisible();
   await expect(page.locator('.wish-cover img')).toHaveAttribute('data-loaded', 'true');
-  await expect(page.getByRole('link', { name: 'Find this book' })).toHaveAttribute('href', /The\+Snowfall\+L\.\+Frost/);
+  await expect(page.getByRole('link', { name: /Buy on Amazon/ })).toHaveAttribute('href', /The\+Snowfall\+L\.\+Frost/);
 });

@@ -1,8 +1,41 @@
 import { AnimatePresence } from 'motion/react';
+import { amazonBookLink } from '../data/amazon.ts';
 import { catalog, type CatalogBook } from '../data/catalog.ts';
 import { genres, type Book } from '../data/library.ts';
 import { AnimatedListItem } from '../shared/AnimatedListItem.tsx';
 import { BookCover } from './BookCover.tsx';
+
+export function AmazonDisclosure() {
+  return <p className="library-feedback">As an Amazon Associate I earn from qualifying purchases.</p>;
+}
+
+export function AmazonBookLink({ book, standalone = false }: { book: Pick<Book, 'title' | 'author'>; standalone?: boolean }) {
+  const label = `${book.title}${book.author ? ` by ${book.author}` : ''}`;
+  return (
+    <div className="amazon-book-link">
+      <a className={standalone ? 'library-button' : undefined} href={amazonBookLink(book)}
+        target="_blank" rel="noopener sponsored" referrerPolicy="origin"
+        aria-label={`Buy on Amazon, ${label} (paid link)`}>
+        Buy on Amazon <span aria-hidden="true">↗</span>
+      </a>
+      {standalone ? <AmazonDisclosure /> : <small aria-hidden="true">(paid link)</small>}
+    </div>
+  );
+}
+
+export type BookFeedback = string | { added: Book };
+
+export function BookFeedback({ id, feedback }: { id: string; feedback: BookFeedback }) {
+  const isAdded = typeof feedback !== 'string';
+  const wishlist = isAdded && feedback.added.status === 'wishlist';
+  const message = isAdded ? `Added ${feedback.added.title} to ${wishlist ? 'your wishlist' : 'TBR'}.` : feedback;
+  return (
+    <>
+      <p className="library-feedback" id={id} role="status">{message}</p>
+      {isAdded && !wishlist && <AmazonBookLink book={feedback.added} standalone />}
+    </>
+  );
+}
 
 export function GenreOptions() {
   return <>
@@ -23,6 +56,7 @@ type CatalogResultsProps = {
 export function CatalogResults({ results, owned, onSelect, action, busy, recommendations = false }: CatalogResultsProps) {
   return (
     <>
+      {recommendations && results.length > 0 && <AmazonDisclosure />}
       <ul className={`catalog-results${recommendations ? ' recommendations-list' : ''}`} id={recommendations ? 'recommended-books' : 'catalog-results'}
         aria-label={recommendations ? 'Recommended books' : 'Book results'} aria-busy={busy}>
         <AnimatePresence initial={false} mode="popLayout">
@@ -40,6 +74,7 @@ export function CatalogResults({ results, owned, onSelect, action, busy, recomme
                   </span>
                   <span className="catalog-result-action" aria-hidden="true">{wished ? 'On wishlist' : alreadyOwned ? 'On shelf' : action}</span>
                 </button>
+                {recommendations && <AmazonBookLink book={book} />}
               </AnimatedListItem>
             );
           })}

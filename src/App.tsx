@@ -26,7 +26,8 @@ export function App() {
   }, [pathname, hash]);
 
   useEffect(() => {
-    document.title = shared ? 'Book Wishlist | Cozy Reading Corner' : isBookshelf ? 'My Bookshelf | Cozy Reading Corner' : 'Cozy Reading Corner | Coming Soon';
+    const page = shared ? 'Book Wishlist' : isBookshelf ? 'My Bookshelf' : 'Reading Room';
+    document.title = `${page} | Cozy Reading Corner`;
   }, [isBookshelf, shared]);
 
   return (

@@ -65,19 +65,16 @@ body {
 body:has(#mood-woodland:checked) {
   --background: #191b15;
   --gold: #dbc692;
-  --mood-position: 100%;
 }
 
 body:has(#mood-rainy:checked) {
   --background: #151a25;
   --gold: #c4d2ec;
-  --mood-position: 200%;
 }
 
 body:has(#mood-christmas:checked) {
   --background: #211719;
   --gold: #f0c98e;
-  --mood-position: 300%;
 }
 
 .shell {
@@ -215,10 +212,27 @@ h1 em {
   transition: color 500ms ease;
 }
 
+.reading-setup {
+  width: min(100%, clamp(22rem, 37vw, 27.5rem));
+}
+
+.reading-setup h1 {
+  font-size: clamp(3.45rem, 6.1vw, 5rem);
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.reading-setup h1 em { display: inline; }
+.reading-setup h1 svg {
+  width: 0.46em;
+  margin-left: 0.16em;
+  vertical-align: 0.32em;
+  color: var(--gold);
+}
+
 .mood-switch {
-  width: min(100%, 24.5rem);
   min-width: 0;
-  margin: clamp(1.7rem, 3.2vw, 2.7rem) 0 0;
+  margin: clamp(1.45rem, 3.8vh, 2.25rem) 0 clamp(1.35rem, 3.2vh, 2rem);
   padding: 0;
   border: 0;
 }
@@ -239,46 +253,51 @@ h1 em {
   position: relative;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  padding: 0.28rem;
-  border: 1px solid #fff3e13a;
-  border-radius: 999px;
-  background: #100d18b3;
-  backdrop-filter: blur(0.7rem);
-}
-
-.mood-options::before {
-  content: "";
-  position: absolute;
-  inset: 0.28rem auto 0.28rem 0.28rem;
-  width: calc((100% - 0.56rem) / 4);
-  border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent);
-  border-radius: inherit;
-  background: color-mix(in srgb, var(--gold) 18%, #1d1720);
-  box-shadow: 0 2px 6px #0f0b1790;
-  transform: translateX(var(--mood-position, 0%));
-  transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1), background-color 500ms ease, border-color 500ms ease;
+  gap: clamp(0.65rem, 1.3vw, 1.15rem);
 }
 
 .mood-options label {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-  min-height: 2.75rem;
-  border-radius: 999px;
-  color: #d3cad6;
+  display: grid;
+  gap: 0.65rem;
+  text-align: center;
+  font: 500 0.875rem/1.2 var(--sans);
+  color: #e6dce5;
   cursor: pointer;
-  font: 600 0.875rem/1.2 var(--sans);
-  transition: color 200ms ease;
 }
 
-.mood-options label span { font: 1rem/1 Georgia, serif; }
+.mood-preview {
+  position: relative;
+  aspect-ratio: 1 / 1.05;
+  border-radius: 50% 50% 0.7rem 0.7rem / 48% 48% 0.7rem 0.7rem;
+  background: var(--scene) var(--crop) / 345% auto no-repeat;
+  box-shadow: inset 0 0 0 1px #ffdfb54f, inset 0 -0.6rem 1rem #17091466, 0 5px 14px #0e091738;
+}
+
+[for="mood-starlit"] { --scene: url('assets/starlit.webp'); --crop: 91% 4%; }
+[for="mood-woodland"] { --scene: url('assets/woodland.webp'); --crop: 85% 13%; }
+[for="mood-rainy"] { --scene: url('assets/rain.webp'); --crop: 89% 19%; }
+[for="mood-christmas"] { --scene: url('assets/christmas.webp'); --crop: 30% 39%; }
+
+.mood-preview svg {
+  position: absolute;
+  right: 0.3rem;
+  bottom: 0.3rem;
+  opacity: 0;
+  filter: drop-shadow(0 1px 3px #100a17aa);
+}
+
 .mood-options label:hover { color: var(--text); }
-.mood-options input:checked + label { color: var(--gold); }
+.mood-options label:hover .mood-preview { filter: brightness(1.15); }
+.mood-options input:checked + label { color: var(--gold); font-weight: 700; }
+.mood-options input:checked + label .mood-preview {
+  box-shadow: inset 0 0 0 1px #ffefd573, 0 0 0 2px var(--background), 0 0 0 4px var(--gold),
+    0 0.25rem 1.5rem color-mix(in srgb, var(--gold) 20%, transparent);
+}
+.mood-options input:checked + label svg { opacity: 1; }
 .mood-options input:focus-visible + label {
   outline: 2px solid var(--text);
-  outline-offset: -2px;
+  outline-offset: 6px;
+  border-radius: 0.5rem;
 }
 
 .hero-art {
@@ -358,7 +377,9 @@ h1 em {
     text-shadow: 0 2px 14px #100d18a8;
   }
 
-  h1 { font-size: clamp(4.5rem, 17vw, 6.55rem); }
+  .reading-setup { width: min(100%, 25rem); }
+  .reading-setup h1 { font-size: min(14vw, 4.2rem); }
+  .mood-switch { margin-block: 1.3rem; }
 
   .hero > .hero-art {
     --art-position: 79%;
@@ -379,9 +400,10 @@ h1 em {
     padding-block: calc(4.75rem + env(safe-area-inset-top)) calc(1.5rem + env(safe-area-inset-bottom));
   }
 
-  h1 { font-size: clamp(3rem, 8vw, 5.25rem); }
-  h1 em { display: inline; }
-  .mood-switch { margin-top: 1.35rem; }
+  .reading-setup { width: min(100%, 22rem); }
+  .reading-setup h1 { font-size: 2.85rem; }
+  .mood-switch { margin-block: 0.9rem; }
+  .mood-preview { aspect-ratio: 1.55; border-radius: 0.65rem; }
 
   .hero > .hero-art::after {
     background:
@@ -402,15 +424,20 @@ h1 em {
 }
 
 @media (max-width: 26rem) {
-  .mood-options label {
-    flex-direction: column;
-    gap: 0.15rem;
-    min-height: 3rem;
-    font-size: 0.8rem;
-  }
+  .mood-options label { font-size: clamp(0.7rem, 3.5vw, 0.85rem); }
+}
+
+@media (max-width: 42rem) and (max-height: 40rem) {
+  .mood-switch { margin-block: 1rem; }
+  .mood-options label { gap: 0.5rem; }
+  .mood-preview { aspect-ratio: 1.15; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .mood-preview, .mood-preview svg {
+    transition: filter 180ms ease, box-shadow 220ms ease, opacity 180ms ease;
+  }
+
   :is(.site-nav a, .reading-button, .reading-session-close, .motion-button, .reading-book-link,
     .library-button, .current-reading-book, .catalog-result, .book-rating-stars label) {
     transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, scale 140ms ease;
@@ -422,7 +449,7 @@ h1 em {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  body, h1 em, .mood-options::before, .mood-options label, .alternate-scene {
+  body, h1 em, .alternate-scene {
     transition: none;
   }
 }
