@@ -236,7 +236,11 @@ export function ReadingRoom() {
   function togglePause() {
     const paused = phase === 'paused'
     dispatch({ type: paused ? 'resume' : 'pause', now: Date.now() })
-    trackEvent({ name: paused ? 'reading_timer_resumed' : 'reading_timer_paused', mood: timer.mood, duration_minutes: duration / 60_000 })
+    trackEvent({
+      name: paused ? 'reading_timer_resumed' : 'reading_timer_paused',
+      mood: timer.mood,
+      duration_minutes: duration / 60_000,
+    })
   }
 
   function endSession(reviewBook: boolean) {
@@ -267,16 +271,22 @@ export function ReadingRoom() {
       <div className='shell hero-inner'>
         <div className='reading-setup'>
           <h1>
-            Reading <em>timer</em>
+            Find your book,
             <svg aria-hidden='true' viewBox='0 0 42 42' fill='currentColor'>
               <path d='M16 8c1.5 12 3 14 13 16-10 2-11.5 4-13 16C14.5 28 13 26 3 24c10-2 11.5-4 13-16Z' />
               <path d='M32 0c1 7 2 8 8 9-6 1-7 2-8 9-1-7-2-8-8-9 6-1 7-2 8-9Z' />
             </svg>
+            <br />
+            set the timer,
+            <em>and let the world fade away.</em>
           </h1>
-          <MoodSwitch mood={mood} onChange={next => {
-            setMood(next)
-            trackEvent({ name: 'reading_mood_changed', mood: next })
-          }} />
+          <MoodSwitch
+            mood={mood}
+            onChange={(next) => {
+              setMood(next)
+              trackEvent({ name: 'reading_mood_changed', mood: next })
+            }}
+          />
           <form className='reading-timer' id='reading-timer' onSubmit={start}>
             {bookOptions.length > 0 && (
               <div className='reading-book-picker'>

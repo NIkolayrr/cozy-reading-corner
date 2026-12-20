@@ -197,7 +197,7 @@ body:has(#mood-christmas:checked) {
   min-height: 30rem;
 }
 
-.hero-inner { padding-block: 4rem; }
+.hero-inner { padding-block: clamp(2rem, 6vh, 4rem); }
 
 h1 {
   margin: 0;
@@ -213,16 +213,23 @@ h1 em {
 }
 
 .reading-setup {
+  container-type: inline-size;
   width: min(100%, clamp(22rem, 37vw, 27.5rem));
 }
 
 .reading-setup h1 {
-  font-size: clamp(3.45rem, 6.1vw, 5rem);
-  line-height: 1;
-  letter-spacing: -0.04em;
+  font-size: 14cqi;
+  line-height: 0.98;
+  letter-spacing: -0.035em;
 }
 
-.reading-setup h1 em { display: inline; }
+.reading-setup h1 em {
+  margin-top: 0.22em;
+  font-size: 0.63em;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+}
+
 .reading-setup h1 svg {
   width: 0.46em;
   margin-left: 0.16em;
@@ -378,7 +385,7 @@ h1 em {
   }
 
   .reading-setup { width: min(100%, 25rem); }
-  .reading-setup h1 { font-size: min(14vw, 4.2rem); }
+  .reading-setup h1 { text-shadow: 0 2px 6px #100d18bf, 0 0 1em #100d18; }
   .mood-switch { margin-block: 1.3rem; }
 
   .hero > .hero-art {
@@ -401,7 +408,7 @@ h1 em {
   }
 
   .reading-setup { width: min(100%, 22rem); }
-  .reading-setup h1 { font-size: 2.85rem; }
+  .reading-setup h1 { font-size: 11cqi; }
   .mood-switch { margin-block: 0.9rem; }
   .mood-preview { aspect-ratio: 1.55; border-radius: 0.65rem; }
 
@@ -427,8 +434,10 @@ h1 em {
   .mood-options label { font-size: clamp(0.7rem, 3.5vw, 0.85rem); }
 }
 
-@media (max-width: 42rem) and (max-height: 40rem) {
-  .mood-switch { margin-block: 1rem; }
+@media (orientation: portrait) and (max-height: 40rem) {
+  .hero-inner { padding-block-end: calc(3.5rem + env(safe-area-inset-bottom)); }
+  .reading-setup h1 { font-size: 12.75cqi; }
+  .mood-switch { margin-block: 0.85rem; }
   .mood-options label { gap: 0.5rem; }
   .mood-preview { aspect-ratio: 1.15; }
 }
