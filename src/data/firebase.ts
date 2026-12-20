@@ -1,5 +1,7 @@
 import { initializeApp } from 'firebase/app';
-import { connectAuthEmulator, getAuth } from 'firebase/auth';
+import {
+  browserLocalPersistence, browserSessionPersistence, connectAuthEmulator, indexedDBLocalPersistence, initializeAuth,
+} from 'firebase/auth';
 
 const emulate = import.meta.env.VITE_FIREBASE_EMULATORS === 'true'
   && ['localhost', '127.0.0.1'].includes(location.hostname);
@@ -15,7 +17,10 @@ const firebaseConfig = {
 };
 
 export const app = apiKey ? initializeApp({ ...firebaseConfig, apiKey }) : null;
-export const auth = app && getAuth(app);
+// Restore existing accounts locally. Load the Google popup transport only on sign-in.
+export const auth = app && initializeAuth(app, {
+  persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence],
+});
 if (auth && emulate) connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
 
 export async function openDatabase() {

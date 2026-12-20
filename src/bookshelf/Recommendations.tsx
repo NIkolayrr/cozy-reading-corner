@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { trackEvent } from '../data/analytics.ts';
 import { catalog, type CatalogBook } from '../data/catalog.ts';
 import type { Book } from '../data/library.ts';
 import { withTimeout } from '../shared/requests.ts';
@@ -14,6 +15,7 @@ export function Recommendations({ active, books, onAdd }: { active: boolean; boo
 
   const load = useCallback(async () => {
     if (request.current || !books.length) return;
+    trackEvent({ name: 'recommendations_requested' });
     const controller = new AbortController();
     request.current = controller;
     setLoading(true);
@@ -25,7 +27,10 @@ export function Recommendations({ active, books, onAdd }: { active: boolean; boo
       setMessage(results.length ? reason : 'No new matches this round. Try more recommendations.');
       setRound((previous) => previous + 1);
     } catch {
-      if (request.current === controller) setMessage('Recommendations are temporarily unavailable. Try again in a moment.');
+      if (request.current === controller) {
+        trackEvent({ name: 'catalog_failed' });
+        setMessage('Recommendations are temporarily unavailable. Try again in a moment.');
+      }
     } finally {
       if (request.current === controller) {
         request.current = null;

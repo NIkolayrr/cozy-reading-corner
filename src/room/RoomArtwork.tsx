@@ -2,6 +2,7 @@ import christmas from '../../assets/christmas.webp';
 import starlit from '../../assets/starlit.webp';
 import woodland from '../../assets/woodland.webp';
 import rainy from '../../assets/rain.webp';
+import { trackEvent } from '../data/analytics.ts';
 import { cityLights, leaves, rain, snow, stars } from './ambient-points.ts';
 
 import type { CSSProperties, ReactNode } from 'react';
@@ -48,7 +49,10 @@ export function RoomArtwork({ children }: { children?: ReactNode }) {
 export function MotionControl({ id = 'pause-motion', paused, onChange }: { id?: string; paused: boolean; onChange: (paused: boolean) => void }) {
   return (
     <>
-      <input className="motion-control" type="checkbox" id={id} aria-label="Pause background motion" checked={paused} onChange={(event) => onChange(event.target.checked)} />
+      <input className="motion-control" type="checkbox" id={id} aria-label="Pause background motion" checked={paused} onChange={(event) => {
+        onChange(event.target.checked);
+        trackEvent({ name: 'background_motion_changed', motion: event.target.checked ? 'paused' : 'playing' });
+      }} />
       <label className="motion-button" htmlFor={id} title={paused ? 'Resume background motion' : 'Pause background motion'} />
     </>
   );

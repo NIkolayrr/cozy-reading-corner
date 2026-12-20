@@ -15,12 +15,38 @@
 }
 .google-login:hover { background: #f2f5fc; }
 .shelf-access .library-count { max-width: 32ch; font-size: 1rem; line-height: 1.5; }
+.guest-notice {
+  margin: 0 0 1.5rem;
+  color: #e1d5ce;
+  font: 500 0.95rem/1.55 var(--sans);
+  text-wrap: pretty;
+}
+.guest-notice button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gold);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+.guest-notice button:hover { color: var(--text); }
+.reading-setup .guest-notice {
+  margin: 1rem auto 0;
+  font-size: 0.875rem;
+  text-align: center;
+  text-wrap: balance;
+  text-shadow: 0 1px 5px var(--background);
+}
+.reading-setup .import-shelf { margin: 1rem 0 0; }
 .import-shelf {
   margin-bottom: 1.5rem;
   padding: 1rem 1.25rem;
-  border: 1px solid var(--library-line);
+  border: 1px solid var(--library-line, #f3d9bd29);
   border-radius: 0.95rem;
-  background: var(--library-panel);
+  background: var(--library-panel, #241c24);
   font: 500 0.95rem/1.5 var(--sans);
   overflow-wrap: anywhere;
 }

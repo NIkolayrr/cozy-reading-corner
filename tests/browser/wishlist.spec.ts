@@ -52,7 +52,7 @@ test('saves wishes separately, shares a guest copy, and moves gifts to TBR', asy
   await expect(page.getByText('Winter Atlas')).toHaveCount(0);
   await page.getByRole('button', { name: 'Account', exact: true }).click();
   await dialog.getByRole('button', { name: 'Sign out' }).click();
-  await expect(page.getByRole('button', { name: 'Sign in to your shelf' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Create an account' })).toBeVisible();
   await page.goto(link);
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Снежната кралица' })).toBeVisible();

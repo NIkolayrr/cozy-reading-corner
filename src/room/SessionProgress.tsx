@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { motion } from 'motion/react';
+import { trackEvent } from '../data/analytics.ts';
 import { BookCover } from '../bookshelf/BookCover.tsx';
 import { pageLabel, statusOf, type Book } from '../data/library.ts';
 import { numberField } from '../shared/forms.ts';
@@ -21,6 +22,8 @@ function PageForm({ book, onDone }: { book: Book; onDone: () => void }) {
       const updated = await library.setPage(book.id, numberField(event.currentTarget, 'page'));
       setDraft(undefined);
       const finished = updated.status === 'read' && statusOf(book) !== 'read';
+      trackEvent({ name: 'reading_progress_saved', source: 'timer' });
+      if (finished) trackEvent({ name: 'book_finished' });
       setFeedback(`Saved page ${updated.page}.${finished ? ' Moved to Read.' : ''}`);
     } catch (error) {
       setFeedback(error instanceof Error && error.name === 'Error' ? error.message : 'Couldn’t save your progress. Try again.');
@@ -63,7 +66,10 @@ export function SessionProgress({ selected, onDone }: { selected?: Book; onDone:
     <motion.div className="session-book-progress" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={enterTransition}>
       <h2>Update progress</h2>
       {book ? <PageForm key={book.id} book={book} onDone={onDone} /> : <>
-        {reading.length ? <select className="reading-book-select" aria-label="Book you read" value="" onChange={event => setBookId(event.target.value)}>
+        {reading.length ? <select className="reading-book-select" aria-label="Book you read" value="" onChange={event => {
+          setBookId(event.target.value);
+          trackEvent({ name: 'reading_book_selected' });
+        }}>
           <option value="">Which book did you read?</option>
           {reading.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
         </select> : <p>No books are currently in progress.</p>}

@@ -1,4 +1,5 @@
 import { AnimatePresence } from 'motion/react';
+import { trackEvent } from '../data/analytics.ts';
 import { amazonBookLink } from '../data/amazon.ts';
 import { catalog, type CatalogBook } from '../data/catalog.ts';
 import { genres, type Book } from '../data/library.ts';
@@ -14,6 +15,7 @@ export function AmazonBookLink({ book, standalone = false }: { book: Pick<Book, 
   return (
     <div className="amazon-book-link">
       <a className={standalone ? 'library-button' : undefined} href={amazonBookLink(book)}
+        onClick={() => trackEvent({ name: 'amazon_link_clicked' })}
         target="_blank" rel="noopener sponsored" referrerPolicy="origin"
         aria-label={`Buy on Amazon, ${label} (paid link)`}>
         Buy on Amazon <span aria-hidden="true">↗</span>
@@ -82,7 +84,8 @@ export function CatalogResults({ results, owned, onSelect, action, busy, recomme
       </ul>
       {results.length > 0 && (
         <p className="catalog-credit" id={recommendations ? 'recommendations-credit' : 'catalog-credit'}>
-          Book data and covers from <a href="https://openlibrary.org/" target="_blank" rel="noopener">Open Library</a>
+          Book data and covers from <a href="https://openlibrary.org/" target="_blank" rel="noopener"
+            onClick={() => trackEvent({ name: 'open_library_link_clicked' })}>Open Library</a>
         </p>
       )}
     </>

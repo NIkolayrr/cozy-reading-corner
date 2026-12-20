@@ -1,5 +1,6 @@
 import { useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { AnimatePresence } from 'motion/react'
+import { trackEvent } from '../data/analytics.ts'
 import { orderedBooks, ratingOf, statusOf, type Book } from '../data/library.ts'
 import { useLibrary } from '../shared/useLibrary.ts';
 import { AnimatedListItem } from '../shared/AnimatedListItem.tsx'
@@ -89,6 +90,7 @@ export function ShelfCabinet({ books, view, onView, onOpenBook, feedback, onFeed
 
   function changeView(next: ShelfView) {
     if (view === next) return
+    trackEvent({ name: 'shelf_view_changed', view: next })
     setArrange(false)
     onFeedback('')
     onView(next)
@@ -106,6 +108,7 @@ export function ShelfCabinet({ books, view, onView, onOpenBook, feedback, onFeed
     if (id === before) return
     try {
       const order = await library.moveBook(id, before)
+      trackEvent({ name: 'shelf_reordered' })
       setSelectedId(id)
       const saved = orderedBooks(books, order)
       const book = saved.find((item) => item.id === id)
@@ -181,6 +184,7 @@ export function ShelfCabinet({ books, view, onView, onOpenBook, feedback, onFeed
   function pickBook() {
     const book = nextRead(books, lastPick.current)
     if (!book) return
+    trackEvent({ name: 'book_picked' })
     lastPick.current = book.id
     onOpenBook(book)
   }

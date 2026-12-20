@@ -1,12 +1,13 @@
 import { Fragment, useEffect, useLayoutEffect, useReducer, useRef, useState, type FormEvent } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
-import { trackReadingEvent } from '../data/analytics.ts'
-import { pageLabel, statusOf, type Book } from '../data/library.ts'
+import { trackEvent } from '../data/analytics.ts'
+import { pageLabel, statusOf, type Book, type Library } from '../data/library.ts'
 import { bookSearch, routes } from '../routes.ts'
 import { Dialog } from '../shared/Dialog.tsx'
 import { numberField } from '../shared/forms.ts'
 import { enterTransition, immediate } from '../shared/motion.ts'
+import { ShelfNotice } from '../shared/ShelfNotice.tsx'
 import { useAccount } from '../shared/useLibrary.ts'
 import { playCompletionChime, prepareChime } from './chime.ts'
 import { SessionProgress } from './SessionProgress.tsx'
@@ -172,7 +173,7 @@ export function ReadingRoom() {
   const startButton = useRef<HTMLButtonElement>(null)
   const sessionStatus = useRef<HTMLParagraphElement>(null)
   const doneButton = useRef<HTMLButtonElement>(null)
-  const [reviewUid, setReviewUid] = useState<string>()
+  const [reviewLibrary, setReviewLibrary] = useState<Library>()
   const [search] = useSearchParams()
   const { hash } = useLocation()
   const navigate = useNavigate()
@@ -186,7 +187,7 @@ export function ReadingRoom() {
   const open = phase !== 'idle'
   const complete = phase === 'complete'
   const ended = complete || phase === 'ended'
-  const review = ended && account.state === 'ready' && account.user.uid === reviewUid
+  const review = ended && account.state === 'ready' && account.library === reviewLibrary
 
   useEffect(() => {
     if (deadline === null) return
@@ -209,7 +210,7 @@ export function ReadingRoom() {
     const title = document.title
     document.title = `Time’s up! | ${title}`
     void playCompletionChime(audio.current)
-    trackReadingEvent('reading_timer_completed', { mood: timer.mood, duration_minutes: duration / 60_000 })
+    trackEvent({ name: 'reading_timer_completed', mood: timer.mood, duration_minutes: duration / 60_000 })
     return () => {
       document.title = title
     }
@@ -226,14 +227,24 @@ export function ReadingRoom() {
     event.preventDefault()
     const minutes = numberField(event.currentTarget, 'minutes')
     if (!Number.isInteger(minutes) || minutes < 1 || minutes > maxMinutes) return
-    setReviewUid(bookOptions.length ? account.user?.uid : undefined)
+    setReviewLibrary(bookOptions.length && account.state === 'ready' ? account.library : undefined)
     audio.current = prepareChime()
     dispatch({ type: 'start', minutes, mood, now: Date.now() })
-    trackReadingEvent('reading_timer_started', { mood, duration_minutes: minutes })
+    trackEvent({ name: 'reading_timer_started', mood, duration_minutes: minutes })
   }
 
-  function endSession() {
-    if (book) dispatch({ type: 'end', now: Date.now() })
+  function togglePause() {
+    const paused = phase === 'paused'
+    dispatch({ type: paused ? 'resume' : 'pause', now: Date.now() })
+    trackEvent({ name: paused ? 'reading_timer_resumed' : 'reading_timer_paused', mood: timer.mood, duration_minutes: duration / 60_000 })
+  }
+
+  function endSession(reviewBook: boolean) {
+    const now = Date.now()
+    if (!ended && remainingAt(timer, now) > 0) {
+      trackEvent({ name: 'reading_timer_ended', mood: timer.mood, duration_minutes: duration / 60_000 })
+    }
+    if (book && reviewBook) dispatch({ type: 'end', now })
     else close()
   }
 
@@ -244,6 +255,7 @@ export function ReadingRoom() {
   }
 
   function chooseBook(id: string) {
+    trackEvent({ name: id ? 'reading_book_selected' : 'reading_book_cleared' })
     const next = new URLSearchParams(search)
     if (id) next.set('book', id)
     else next.delete('book')
@@ -261,7 +273,10 @@ export function ReadingRoom() {
               <path d='M32 0c1 7 2 8 8 9-6 1-7 2-8 9-1-7-2-8-8-9 6-1 7-2 8-9Z' />
             </svg>
           </h1>
-          <MoodSwitch mood={mood} onChange={setMood} />
+          <MoodSwitch mood={mood} onChange={next => {
+            setMood(next)
+            trackEvent({ name: 'reading_mood_changed', mood: next })
+          }} />
           <form className='reading-timer' id='reading-timer' onSubmit={start}>
             {bookOptions.length > 0 && (
               <div className='reading-book-picker'>
@@ -319,6 +334,7 @@ export function ReadingRoom() {
               Start reading
             </button>
           </form>
+          <ShelfNotice />
         </div>
       </div>
       <RoomArtwork />
@@ -329,7 +345,7 @@ export function ReadingRoom() {
         aria-label='Reading timer'
         open={open}
         fullScreen
-        onDismiss={close}
+        onDismiss={() => endSession(false)}
         focusOnOpen='#reading-session-pause'
         returnFocus={() => startButton.current}
       >
@@ -343,7 +359,7 @@ export function ReadingRoom() {
           id='reading-session-close'
           type='button'
           hidden={ended}
-          onClick={endSession}
+          onClick={() => endSession(true)}
         >
           End session
         </button>
@@ -409,7 +425,7 @@ export function ReadingRoom() {
               id='reading-session-pause'
               type='button'
               hidden={ended}
-              onClick={() => dispatch({ type: phase === 'paused' ? 'resume' : 'pause', now: Date.now() })}
+              onClick={togglePause}
             >
               {phase === 'paused' ? 'Resume' : 'Pause'}
             </button>

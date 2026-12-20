@@ -1,5 +1,6 @@
 import { motion, useReducedMotion } from 'motion/react';
 import { Link, NavLink } from 'react-router';
+import { auth } from '../data/firebase.ts';
 import { routes } from '../routes.ts';
 import { immediate, layoutTransition } from './motion.ts';
 import { useAccount } from './useLibrary.ts';
@@ -31,7 +32,7 @@ export function SiteHeader() {
             </NavLink>
           ))}
         </nav>
-        {account.state !== 'unconfigured' && (
+        {auth && (
           <button type="button" className="library-button header-account" aria-haspopup="dialog"
             onClick={openAccount} disabled={account.state === 'loading'}>
             {account.user ? 'Account' : 'Sign in'}

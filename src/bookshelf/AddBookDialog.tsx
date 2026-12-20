@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import { trackEvent } from '../data/analytics.ts';
 import { catalog, type CatalogBook } from '../data/catalog.ts';
 import type { Book, Genre } from '../data/library.ts';
 import { useLibrary } from '../shared/useLibrary.ts';
@@ -54,7 +55,10 @@ function AddBookContents({ recommended: initialBook, wishlist, books, onDismiss,
       setCatalogFeedback(message(matches));
       return true;
     } catch {
-      if (request.current === controller) setCatalogFeedback('The catalog didn’t respond. Try again or add the book manually.');
+      if (request.current === controller) {
+        trackEvent({ name: 'catalog_failed' });
+        setCatalogFeedback('The catalog didn’t respond. Try again or add the book manually.');
+      }
       return false;
     } finally {
       if (request.current === controller) {
@@ -68,6 +72,7 @@ function AddBookContents({ recommended: initialBook, wishlist, books, onDismiss,
     event.preventDefault();
     const query = queryInput.current?.value.trim();
     if (!query) { setCatalogFeedback('Enter a title, author, or ISBN.'); return; }
+    trackEvent({ name: 'catalog_searched' });
     void loadCatalog((signal) => catalog.search(query, signal), 'Searching Open Library…', (matches) => matches.length
       ? `${matches.length} ${matches.length === 1 ? 'match' : 'matches'}` : 'No matches. Try a different search or add the book manually.');
   }
@@ -75,6 +80,7 @@ function AddBookContents({ recommended: initialBook, wishlist, books, onDismiss,
   async function suggest() {
     const authors = catalog.authorsFrom(books);
     if (!authors.length) { setCatalogFeedback('Add a book with an author to get suggestions from your shelf.'); return; }
+    trackEvent({ name: 'author_suggestions_requested' });
     const author = authors[suggestionIndex % authors.length];
     const page = Math.floor(suggestionIndex / authors.length) + 1;
     const loaded = await loadCatalog(async (signal) => {
@@ -115,6 +121,8 @@ function AddBookContents({ recommended: initialBook, wishlist, books, onDismiss,
       }
       const book = await library.addBook({ ...metadata, title, author, totalPages,
         shelf: form.has('favorite') ? 'favorites' : 'next', genre: form.get('genre') as Genre | '' }, destination);
+      trackEvent({ name: 'book_added', destination, source: !metadata ? 'manual' : metadata === initialBook ? 'recommendation' : 'catalog' });
+      if (book.shelf === 'favorites') trackEvent({ name: 'favorite_added' });
       onSaved(book);
       if (destination === 'tbr' && selected && results.includes(selected)) {
         setCatalogFeedback({ added: book });

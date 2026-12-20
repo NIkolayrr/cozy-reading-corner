@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
+import { trackEvent } from '../data/analytics.ts';
 import { catalog } from '../data/catalog.ts';
 import { genreOf, genres, pageLabel, statusOf, type Book } from '../data/library.ts';
 import { useLibrary } from '../shared/useLibrary.ts';
@@ -9,12 +10,17 @@ import { withTimeout } from '../shared/requests.ts';
 import { BookCover } from './BookCover.tsx';
 
 function useShelfTheme(book: Book | undefined) {
-  const { library } = useLibrary();
+  const { library, user } = useLibrary();
   const genre = book ? genreOf(book) : '';
+  const previousGenre = useRef(genre);
   const attempted = useRef(new Set<string>());
   const [pendingBook, setPendingBook] = useState<string>();
 
   useLayoutEffect(() => {
+    if (previousGenre.current !== genre) {
+      trackEvent(genre ? { name: 'theme_changed', genre } : { name: 'theme_removed' });
+      previousGenre.current = genre;
+    }
     if (genre) document.body.dataset.readingGenre = genre;
     else delete document.body.dataset.readingGenre;
     return () => { delete document.body.dataset.readingGenre; };
@@ -22,6 +28,8 @@ function useShelfTheme(book: Book | undefined) {
 
   useEffect(() => {
     if (!book || genre || Array.isArray(book.catalogGenres) || attempted.current.has(book.id)) return;
+    // Keep manually entered guest titles out of background catalog searches.
+    if (!user && !book.catalogWork) return;
     const request = new AbortController();
     let active = true;
     setPendingBook(book.id);
@@ -30,7 +38,7 @@ function useShelfTheme(book: Book | undefined) {
       .catch(() => { if (active) attempted.current.add(book.id); })
       .finally(() => { if (active) setPendingBook(undefined); });
     return () => { active = false; request.abort(); };
-  }, [book, genre, library]);
+  }, [book, genre, library, user]);
 
   if (genre) return `${genres[genre]} theme`;
   return book && pendingBook === book.id ? 'Finding shelf theme…' : 'Default theme';

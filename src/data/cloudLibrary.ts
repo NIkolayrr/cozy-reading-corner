@@ -4,13 +4,8 @@ import {
 } from 'firebase/firestore';
 import {
   finishChange, moveBefore, newBook, orderedBooks, pageChange, statusChange,
-  statusOf, type Book, type BookInput, type Genre, type ReadingStatus,
+  wishChange, type Book, type BookInput, type Genre, type ReadingStatus, type ShelfData,
 } from './library.ts';
-
-export interface ShelfData {
-  books: Book[];
-  challenge: string | null;
-}
 
 export function cloudLibrary(db: Firestore, uid: string) {
   const books = collection(db, 'users', uid, 'books');
@@ -52,11 +47,7 @@ export function cloudLibrary(db: Firestore, uid: string) {
   function moveWish(id: string, destination: 'wishlist' | 'tbr') {
     return runTransaction(db, async tx => {
       const current = (await tx.get(ref(id))).data() as Book | undefined;
-      const expected = destination === 'wishlist' ? 'tbr' : 'wishlist';
-      if (!current || statusOf(current) !== expected || current.page !== 0) {
-        throw new Error('This book has changed since you opened it.');
-      }
-      tx.update(ref(id), { status: destination });
+      tx.update(ref(id), wishChange(current, destination));
     });
   }
 

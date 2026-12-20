@@ -1,7 +1,8 @@
 import { libraryKey } from '../../src/data/library.ts';
-import { expect, legacyBooks, seedBooks, signInWithGoogle, test } from './fixtures.ts';
+import { analyticsEvents, expect, legacyBooks, mockAnalytics, seedBooks, signInWithGoogle, test } from './fixtures.ts';
 
 test('imports only on request, preserves cloud progress on retries and isolates accounts', async ({ page }) => {
+  await mockAnalytics(page);
   const challengeKey = 'cozy-reading-corner-challenge';
   await page.goto('/');
   await page.evaluate(({ key, challenge, book }) => {
@@ -9,6 +10,8 @@ test('imports only on request, preserves cloud progress on retries and isolates 
     localStorage.setItem(challenge, 'holiday');
   }, { key: libraryKey, challenge: challengeKey, book: legacyBooks[0] });
   const { email } = await signInWithGoogle(page);
+  const accountEvents = async () => (await analyticsEvents(page)).filter(event => ['sign_up', 'login', 'logout'].includes(event.name));
+  await expect.poll(async () => (await accountEvents()).map(event => event.name)).toEqual(['sign_up']);
   await expect(page.locator('#book-count')).toHaveText('0 books');
   await page.getByRole('button', { name: 'Maybe later' }).click();
   await page.reload();
@@ -28,7 +31,7 @@ test('imports only on request, preserves cloud progress on retries and isolates 
   async function logout() {
     await page.getByRole('button', { name: 'Account', exact: true }).click();
     await page.getByRole('button', { name: 'Sign out' }).click();
-    await expect(page.getByRole('button', { name: 'Sign in to your shelf' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Create an account' })).toBeVisible();
     await expect(page.getByText('The Lantern Room')).toHaveCount(0);
   }
   await logout();
@@ -37,6 +40,8 @@ test('imports only on request, preserves cloud progress on retries and isolates 
   await expect(page.getByText('Holiday read')).toHaveCount(0);
   await logout();
   await signInWithGoogle(page, email);
+  await expect.poll(async () => (await accountEvents()).map(event => event.name)).toEqual(['logout', 'sign_up', 'logout', 'login']);
+  expect(JSON.stringify(await accountEvents())).not.toContain(email);
   await expect(page.getByText(/Page 47 of 80/)).toBeVisible();
   await expect(page.getByText('Holiday read')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -106,7 +111,7 @@ test('Firestore rejects non-Google sessions even for their own shelves', async (
 
 test('offers only Google sign-in and keeps the timer public', async ({ page }) => {
   await page.goto('/#/bookshelf');
-  await page.getByRole('button', { name: 'Sign in to your shelf' }).click();
+  await page.getByRole('button', { name: 'Create an account' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
   await expect(dialog.locator('input, form')).toHaveCount(0);

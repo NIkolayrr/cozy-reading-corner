@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
+import { trackEvent } from '../data/analytics.ts';
 import { useLibrary } from '../shared/useLibrary.ts';
 import { Dialog } from '../shared/Dialog.tsx';
 import { easeOut } from '../shared/motion.ts';
@@ -34,6 +35,7 @@ export function useChallengeDeck() {
     if (!remaining.current.length) remaining.current = challenges.filter((challenge) => challenge.id !== current?.id);
     const index = Math.floor(Math.random() * remaining.current.length);
     const [challenge] = remaining.current.splice(index, 1);
+    trackEvent({ name: 'challenge_drawn' });
     setCurrent(challenge);
   }
 
@@ -49,6 +51,7 @@ export function useChallengeDeck() {
     setSaving(true);
     try {
       await library.setChallenge(next?.id ?? null);
+      trackEvent({ name: next ? 'challenge_kept' : 'challenge_cleared' });
       setOpen(false);
       if (!next) document.getElementById('draw-reading-challenge')?.focus();
     } catch {

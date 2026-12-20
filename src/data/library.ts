@@ -30,6 +30,28 @@ export interface Book extends BookInput {
   lastReadAt?: number;
 }
 
+export interface ShelfData {
+  books: Book[];
+  challenge: string | null;
+}
+
+export interface Library {
+  observe(receive: (data: ShelfData) => void, fail: () => void): () => void;
+  addBook(input: BookInput, destination?: 'tbr' | 'wishlist'): Promise<Book>;
+  moveWish(id: string, destination: 'wishlist' | 'tbr'): Promise<void>;
+  removeWish(id: string): Promise<void>;
+  setPage(id: string, page: number): Promise<ReturnType<typeof pageChange>>;
+  moveBook(id: string, before?: string): Promise<string[]>;
+  setChallenge(challenge: string | null): Promise<void>;
+  setStatus(id: string, status: ReadingStatus): Promise<void>;
+  finishBook(book: Book): Promise<void>;
+  setGenre(id: string, genre: Genre | ''): Promise<void>;
+  setRating(id: string, rating: number): Promise<void>;
+  setFavorite(id: string, favorite: boolean): Promise<void>;
+  setCatalogGenres(id: string, catalogGenres: Genre[]): Promise<void>;
+  setCatalogCover(id: string, cover: number | null): Promise<void>;
+}
+
 export function statusOf(book: Book): ReadingStatus {
   if (book.status && Object.hasOwn(statuses, book.status)) return book.status;
   if (book.totalPages && book.page >= book.totalPages) return 'read';
@@ -83,6 +105,14 @@ export function pageChange(book: Book, page: number) {
 
 export function finishChange(book: Book) {
   return { page: book.totalPages ?? book.page, status: 'read' as const };
+}
+
+export function wishChange(book: Book | undefined, destination: 'wishlist' | 'tbr') {
+  const expected = destination === 'wishlist' ? 'tbr' : 'wishlist';
+  if (!book || statusOf(book) !== expected || book.page !== 0) {
+    throw new Error('This book has changed since you opened it.');
+  }
+  return { status: destination };
 }
 
 export function moveBefore(order: string[], id: string, before?: string) {

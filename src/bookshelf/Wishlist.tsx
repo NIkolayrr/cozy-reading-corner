@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence } from 'motion/react';
 import { useSearchParams } from 'react-router';
+import { trackEvent } from '../data/analytics.ts';
 import type { Book } from '../data/library.ts';
 import { readWishlist, wishlistLink, wishlistText, type GiftBook } from '../data/wishlist.ts';
 import { AnimatedListItem } from '../shared/AnimatedListItem.tsx';
@@ -41,8 +42,10 @@ function ShareOptions({ wishes, close }: { wishes: Book[]; close: () => void }) 
   async function copy() {
     try {
       await navigator.clipboard.writeText(content);
+      trackEvent({ name: 'share', content_type: 'wishlist', method: 'copy' });
       setMessage(link ? 'Link copied.' : 'Wishlist copied.');
     } catch {
+      trackEvent({ name: 'wishlist_share_failed' });
       field.current?.focus();
       field.current?.select();
       setMessage('Select Copy on your device to copy the highlighted text.');
@@ -52,8 +55,10 @@ function ShareOptions({ wishes, close }: { wishes: Book[]; close: () => void }) 
   async function send() {
     try {
       await navigator.share(link ? { title: 'My book wishlist', url: link } : { text: content });
+      trackEvent({ name: 'share', content_type: 'wishlist', method: 'native' });
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') return;
+      trackEvent({ name: 'wishlist_share_failed' });
       setMessage('Sharing is unavailable. You can still copy your wishlist.');
     }
   }
@@ -72,7 +77,8 @@ function ShareOptions({ wishes, close }: { wishes: Book[]; close: () => void }) 
       <div className="library-form-actions">
         <button className="library-button library-button-primary" onClick={copy}>{link ? 'Copy link' : 'Copy list'}</button>
         {typeof navigator.share === 'function' && <button className="library-button" onClick={send}>Send to friends</button>}
-        {link && <a className="library-button" href={link} target="_blank" rel="noopener noreferrer">Preview</a>}
+        {link && <a className="library-button" href={link} target="_blank" rel="noopener noreferrer"
+          onClick={() => trackEvent({ name: 'wishlist_previewed' })}>Preview</a>}
       </div>
       <p className="library-feedback" role="status">{message}</p>
     </>
@@ -87,8 +93,13 @@ function WishActions({ book, onFeedback }: { book: Book; onFeedback: (message: s
   async function update(remove: boolean) {
     setBusy(true);
     try {
-      if (remove) await library.removeWish(book.id);
-      else await library.moveWish(book.id, 'tbr');
+      if (remove) {
+        await library.removeWish(book.id);
+        trackEvent({ name: 'book_removed', source: 'wishlist' });
+      } else {
+        await library.moveWish(book.id, 'tbr');
+        trackEvent({ name: 'book_moved', destination: 'tbr' });
+      }
       onFeedback(remove ? `Removed ${book.title} from your wishlist.` : `Moved ${book.title} to TBR.`);
     } catch {
       onFeedback('Couldn’t update your wishlist. Try again.');
@@ -120,7 +131,10 @@ export function Wishlist({ wishes, onAdd, onFeedback }: WishlistProps) {
         </div>
         <div className="library-form-actions">
           <button className="library-button" aria-haspopup="dialog" onClick={onAdd}>Add to wishlist</button>
-          <button className="library-button library-button-primary" disabled={!wishes.length} aria-haspopup="dialog" onClick={() => setSharing(true)}>
+          <button className="library-button library-button-primary" disabled={!wishes.length} aria-haspopup="dialog" onClick={() => {
+            trackEvent({ name: 'wishlist_share_opened' });
+            setSharing(true);
+          }}>
             <GiftIcon /> Share wishlist
           </button>
         </div>

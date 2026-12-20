@@ -1,6 +1,6 @@
 import { libraryKey, newBook, ratingOf, statusOf, type Book } from './library.ts';
 
-const challengeKey = 'cozy-reading-corner-challenge';
+export const challengeKey = 'cozy-reading-corner-challenge';
 
 export function parseLegacyBooks(raw: string | null): Book[] {
   const data = JSON.parse(raw ?? '[]');
@@ -8,21 +8,29 @@ export function parseLegacyBooks(raw: string | null): Book[] {
   const ids = new Set<string>();
   return data.map((item) => {
     if (!item || typeof item.id !== 'string' || !item.id || item.id.includes('/') || ids.has(item.id)
-      || typeof item.title !== 'string' || !item.title || !['next', 'favorites'].includes(item.shelf)) {
+      || typeof item.title !== 'string' || !item.title || !['next', 'favorites'].includes(item.shelf)
+      || (item.author !== undefined && typeof item.author !== 'string')
+      || (item.catalogGenres !== undefined && !Array.isArray(item.catalogGenres))) {
       throw new Error('Invalid book.');
     }
     ids.add(item.id);
     const book = newBook({ ...item, totalPages: item.totalPages ?? null }, item.id);
     book.page = item.page ?? 0;
     book.status = statusOf({ ...book, status: item.status });
+    if (!Number.isSafeInteger(book.page) || book.page < 0 || (book.status === 'wishlist' && book.page !== 0)
+      || (book.totalPages !== null && (!Number.isSafeInteger(book.totalPages) || book.totalPages < 1 || book.page > book.totalPages))) {
+      throw new Error('Invalid reading progress.');
+    }
+    // An empty list records a completed catalog lookup with no matching genres.
+    if (item.catalogGenres?.length === 0) book.catalogGenres = [];
     if (ratingOf(item)) book.rating = item.rating;
     if (Number.isSafeInteger(item.lastReadAt)) book.lastReadAt = item.lastReadAt;
     return book;
   });
 }
 
-// Read the old keys only for an explicit, one-time import into the chosen account.
-export function readLegacy() {
+// Capture exactly what the reader is offered for import, including older browser shelves.
+export function readShelfForImport() {
   try {
     const raw = localStorage.getItem(libraryKey);
     const challenge = localStorage.getItem(challengeKey);

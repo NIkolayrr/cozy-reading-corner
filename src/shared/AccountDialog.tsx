@@ -1,6 +1,7 @@
 import { FirebaseError } from 'firebase/app';
-import { GoogleAuthProvider, signInWithPopup, signOut } from 'firebase/auth';
+import { browserPopupRedirectResolver, getAdditionalUserInfo, GoogleAuthProvider, signInWithPopup, signOut } from 'firebase/auth';
 import { useState } from 'react';
+import { trackEvent } from '../data/analytics.ts';
 import { auth } from '../data/firebase.ts';
 import { Dialog } from './Dialog.tsx';
 import { useAccount } from './useLibrary.ts';
@@ -18,7 +19,9 @@ function authMessage(error: unknown) {
 }
 
 function AccountActions({ onDismiss }: { onDismiss: () => void }) {
-  const { account: { user } } = useAccount();
+  const { account } = useAccount();
+  const { user } = account;
+  const hasShelf = account.state === 'ready' && (account.books.length > 0 || account.challenge);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -27,10 +30,17 @@ function AccountActions({ onDismiss }: { onDismiss: () => void }) {
     setBusy(true);
     setMessage('');
     try {
-      if (user) await signOut(auth);
-      else await signInWithPopup(auth, new GoogleAuthProvider());
+      if (user) {
+        await signOut(auth);
+        trackEvent({ name: 'logout', method: 'google' });
+      } else {
+        const result = await signInWithPopup(auth, new GoogleAuthProvider(), browserPopupRedirectResolver);
+        trackEvent({ name: getAdditionalUserInfo(result)?.isNewUser ? 'sign_up' : 'login', method: 'google' });
+      }
     } catch (error) {
-      setMessage(authMessage(error));
+      const message = authMessage(error);
+      trackEvent({ name: user ? 'sign_out_failed' : message ? 'sign_in_failed' : 'sign_in_cancelled' });
+      setMessage(message);
     } finally {
       setBusy(false);
     }
@@ -45,7 +55,9 @@ function AccountActions({ onDismiss }: { onDismiss: () => void }) {
       <p>{user.email ?? user.displayName}</p>
       <button className="library-button" disabled={busy} onClick={handleAccount}>Sign out</button>
     </> : <>
-      <p>Keep your bookshelf and reading progress in sync across devices.</p>
+      <p>As a guest, you’ll lose your progress if you clear this browser’s data.</p>
+      <p>Use Google to create an account or sign in and sync across devices.
+        {hasShelf && <> Then choose <strong>Import shelf</strong> to keep your guest progress.</>}</p>
       <button className="library-button google-login" disabled={busy} onClick={handleAccount}>
         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18">
           <path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.71v2.26h2.91c1.7-1.57 2.69-3.88 2.69-6.61Z" />

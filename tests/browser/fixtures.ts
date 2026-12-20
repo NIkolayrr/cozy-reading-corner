@@ -44,7 +44,7 @@ async function installLocalGooglePopup(page: Page) {
 
 export async function signInWithGoogle(page: Page, existingEmail?: string) {
   await page.goto('/#/bookshelf');
-  await page.getByRole('button', { name: 'Sign in to your shelf' }).click();
+  await page.getByRole('button', { name: 'Create an account' }).click();
   const opened = page.waitForEvent('popup');
   await page.getByRole('button', { name: 'Continue with Google' }).click();
   const popup = await opened;
@@ -59,8 +59,30 @@ export async function signInWithGoogle(page: Page, existingEmail?: string) {
     await popup.locator('#sign-in').click();
   }
   const credentials = await (await signedIn).json();
+  await expect(page.getByRole('button', { name: 'Account', exact: true })).toBeVisible();
   await expect(page.locator('#book-count')).toBeVisible({ timeout: 15000 });
   return credentials as { email: string; localId: string; idToken: string };
+}
+
+export async function mockAnalytics(page: Page) {
+  await page.context().route('https://firebase.googleapis.com/**/webConfig', (route) => {
+    expect(route.request().headers()['x-goog-api-key']).toBe('test-firebase-browser-key');
+    const appId = new URL(route.request().url()).pathname.split('/').at(-2);
+    return route.fulfill({ json: { appId, measurementId: 'G-73XZ7WLWSX' } });
+  });
+  await page.context().route('https://firebaseinstallations.googleapis.com/**', (route) => route.fulfill({
+    json: { fid: 'c123456789012345678901', refreshToken: 'test-refresh-token', authToken: { token: 'test-token', expiresIn: '604800s' } },
+  }));
+  await page.context().route('https://www.googletagmanager.com/gtag/js?**', (route) => route.fulfill({ contentType: 'text/javascript', body: '/* gtag test response */' }));
+}
+
+export function analyticsEvents(page: Page) {
+  return page.evaluate(() => {
+    const { dataLayer } = window as Window & { dataLayer?: ArrayLike<unknown>[] };
+    return (dataLayer ?? []).filter(item => item[0] === 'event').map(item => ({
+      name: item[1] as string, parameters: item[2] as Record<string, unknown>,
+    }));
+  });
 }
 
 export async function seedBooks(page: Page, books: Book[] = legacyBooks) {

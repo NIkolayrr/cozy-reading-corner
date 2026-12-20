@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, legacyBooks, seedBooks, test } from './fixtures.ts';
+import { analyticsEvents, expect, legacyBooks, mockAnalytics, seedBooks, signInWithGoogle, test } from './fixtures.ts';
 
 async function setTimerTime(page: Page, time: number) {
   // Advance the timer's wall clock while keeping browser animation timing real.
@@ -10,7 +10,6 @@ async function setTimerTime(page: Page, time: number) {
 test('switches routes and goes back without reloading the document', async ({ page }) => {
   const documents: string[] = [];
   page.on('request', (request) => {
-    // Firebase can preload its sign-in iframe on mobile.
     if (request.isNavigationRequest() && request.frame() === page.mainFrame()) documents.push(request.url());
   });
   await page.goto('/');
@@ -287,28 +286,31 @@ test('respects reduced motion and permits closing and starting another session',
   await expect(timer).toBeHidden();
 });
 
-test('sends the existing timer events through Firebase Analytics', async ({ page }) => {
-  await page.context().route('https://firebase.googleapis.com/**/webConfig', (route) => {
-    expect(route.request().headers()['x-goog-api-key']).toBe('test-firebase-browser-key');
-    const appId = new URL(route.request().url()).pathname.split('/').at(-2);
-    return route.fulfill({ json: { appId, measurementId: 'G-73XZ7WLWSX' } });
-  });
-  await page.context().route('https://firebaseinstallations.googleapis.com/**', (route) => route.fulfill({
-    json: { fid: 'c123456789012345678901', refreshToken: 'test-refresh-token', authToken: { token: 'test-token', expiresIn: '604800s' } },
-  }));
-  await page.context().route('https://www.googletagmanager.com/gtag/js?**', (route) => route.fulfill({ contentType: 'text/javascript', body: '/* gtag test response */' }));
-
+test('records timer events for signed-in and guest readers without double-counting', async ({ page }) => {
+  await mockAnalytics(page);
+  await signInWithGoogle(page);
   const now = Date.now();
   await setTimerTime(page, now);
-  await page.goto('/');
+  await page.getByRole('link', { name: 'Reading Room' }).click();
   await page.getByRole('spinbutton', { name: 'Reading timer in minutes' }).fill('1');
   await page.getByRole('button', { name: 'Start reading' }).click();
   await setTimerTime(page, now + 61_000);
   await expect(page.getByText('Time’s up!')).toBeVisible();
   await expect(page.getByLabel('Current page')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Done' })).toBeFocused();
-  await expect.poll(() => page.evaluate(() => {
-    const { dataLayer } = window as Window & { dataLayer?: ArrayLike<unknown>[] };
-    return dataLayer?.filter((item) => item[0] === 'event').map((item) => item[1]);
-  })).toEqual(['reading_timer_started', 'reading_timer_completed']);
+  const timerEvents = async () => (await analyticsEvents(page))
+    .filter(event => event.name.startsWith('reading_timer_'))
+    .map(event => [event.name, event.parameters.reader_mode]);
+  const signedIn = [['reading_timer_started', 'account'], ['reading_timer_completed', 'account']];
+  await expect.poll(timerEvents).toEqual(signedIn);
+  await page.getByRole('button', { name: 'Done' }).click();
+  await page.getByRole('button', { name: 'Account', exact: true }).click();
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page.getByRole('button', { name: 'Create an account' })).toBeVisible();
+  await page.getByRole('button', { name: 'Start reading' }).click();
+  await setTimerTime(page, now + 122_000);
+  await expect(page.getByText('Time’s up!')).toBeVisible();
+  await expect.poll(timerEvents).toEqual([
+    ...signedIn, ['reading_timer_started', 'guest'], ['reading_timer_completed', 'guest'],
+  ]);
 });

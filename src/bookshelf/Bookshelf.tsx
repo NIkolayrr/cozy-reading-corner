@@ -1,8 +1,10 @@
 import { useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
+import { trackEvent } from '../data/analytics.ts';
 import { Wishlist } from './Wishlist.tsx';
 import type { Book } from '../data/library.ts';
-import { ImportShelf, ShelfAccess } from './ShelfAccess.tsx';
+import { ShelfAccess } from './ShelfAccess.tsx';
+import { ShelfNotice } from '../shared/ShelfNotice.tsx';
 import { useAccount, useLibrary } from '../shared/useLibrary.ts';
 import { AddBookDialog, type AddSession } from './AddBookDialog.tsx';
 import { BookDialog } from './BookDialog.tsx';
@@ -14,10 +16,10 @@ import { ShelfCabinet, type ShelfView } from './ShelfCabinet.tsx';
 
 export function Bookshelf() {
   const { account } = useAccount();
-  return account.state === 'ready' ? <PrivateShelf key={account.user.uid} /> : <ShelfAccess />;
+  return account.state === 'ready' ? <ReaderShelf key={account.user?.uid ?? 'guest'} /> : <ShelfAccess />;
 }
 
-function PrivateShelf() {
+function ReaderShelf() {
   const { books: collection } = useLibrary();
   const books = collection.filter(item => item.status !== 'wishlist');
   const wishes = collection.filter(item => item.status === 'wishlist');
@@ -30,6 +32,11 @@ function PrivateShelf() {
   const challenge = useChallengeDeck();
   const book = books.find((item) => item.id === search.get('book'));
 
+  function openAdd(session: AddSession) {
+    trackEvent({ name: 'book_add_opened' });
+    setAddSession(session);
+  }
+
   function setBookId(id: string | null) {
     setSearch((previous) => {
       const next = new URLSearchParams(previous);
@@ -40,6 +47,7 @@ function PrivateShelf() {
   }
 
   function openBook(item: Book, fromReading = false) {
+    trackEvent({ name: 'book_opened' });
     detailsOpener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setFromCurrentReading(fromReading);
     setBookId(item.id);
@@ -61,17 +69,17 @@ function PrivateShelf() {
             <h1>My <em>bookshelf</em></h1>
             <p id="book-count" className="library-count">{books.length} {books.length === 1 ? 'book' : 'books'}</p>
             <div className="library-form-actions library-heading-actions">
-              <button className="library-button library-button-primary" id="add-book" type="button" aria-haspopup="dialog" onClick={() => setAddSession({ wishlist: view === 'wishlist' })}>Add a book</button>
+              <button className="library-button library-button-primary" id="add-book" type="button" aria-haspopup="dialog" onClick={() => openAdd({ wishlist: view === 'wishlist' })}>Add a book</button>
               <button className="library-button" id="draw-reading-challenge" type="button" aria-haspopup="dialog" onClick={challenge.openDeck}>Draw a challenge</button>
             </div>
           </div>
         </div>
-        <ImportShelf />
+        <ShelfNotice />
         <ReadingChallenge deck={challenge} />
         <CurrentReading books={books} onOpenBook={(item) => openBook(item, true)} />
         <ShelfCabinet books={books} view={view} onView={setView} feedback={feedback} onFeedback={setFeedback} onOpenBook={openBook} />
-        {view === 'wishlist' && <Wishlist wishes={wishes} onAdd={() => setAddSession({ wishlist: true })} onFeedback={setFeedback} />}
-        <Recommendations active={view === 'for-you'} books={collection} onAdd={(recommended) => setAddSession({ recommended })} />
+        {view === 'wishlist' && <Wishlist wishes={wishes} onAdd={() => openAdd({ wishlist: true })} onFeedback={setFeedback} />}
+        <Recommendations active={view === 'for-you'} books={collection} onAdd={(recommended) => openAdd({ recommended })} />
       </main>
       <AddBookDialog session={addSession} books={collection} onDismiss={() => setAddSession(null)} onSaved={(saved) => {
         if (saved.status === 'wishlist') setView('wishlist');

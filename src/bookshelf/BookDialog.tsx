@@ -1,5 +1,6 @@
 import { startTransition, useEffect, useOptimistic, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
+import { trackEvent, type UsageEvent } from '../data/analytics.ts';
 import { catalog, type CommunityRating } from '../data/catalog.ts';
 import { pageLabel, ratingOf, statuses, statusOf, type Book, type Genre, type ReadingStatus } from '../data/library.ts';
 import { useLibrary } from '../shared/useLibrary.ts';
@@ -34,7 +35,8 @@ function PublicRating({ workId }: { workId?: string }) {
   if (!rating) return null;
   return (
     <p className="book-community-rating">
-      <a id="book-community-rating" href={`https://openlibrary.org/works/${workId}`} target="_blank" rel="noopener">
+      <a id="book-community-rating" href={`https://openlibrary.org/works/${workId}`} target="_blank" rel="noopener"
+        onClick={() => trackEvent({ name: 'open_library_link_clicked' })}>
         {rating.average.toFixed(1)} out of 5 on Open Library · {rating.count.toLocaleString()} {rating.count === 1 ? 'rating' : 'ratings'}
       </a>
     </p>
@@ -57,7 +59,10 @@ function BookDetails({ book, onDismiss, onSaved, onWish }: Pick<Props, 'onDismis
     setSaving(true);
     try {
       const saved = await library.setPage(book.id, numberField(event.currentTarget, 'page'));
-      onSaved(saved.status === 'read' && status !== 'read'
+      const finished = saved.status === 'read' && status !== 'read';
+      trackEvent({ name: 'reading_progress_saved', source: 'shelf' });
+      if (finished) trackEvent({ name: 'book_finished' });
+      onSaved(finished
         ? `Saved page ${saved.page}. Moved ${book.title} to Read.`
         : `Saved page ${saved.page} for ${book.title}.`);
       onDismiss();
@@ -73,6 +78,7 @@ function BookDetails({ book, onDismiss, onSaved, onWish }: Pick<Props, 'onDismis
     setSaving(true);
     try {
       await library.finishBook(book);
+      trackEvent({ name: 'book_finished' });
       onSaved(`Moved ${book.title} to Read.`);
       onDismiss();
     } catch {
@@ -82,9 +88,11 @@ function BookDetails({ book, onDismiss, onSaved, onWish }: Pick<Props, 'onDismis
     }
   }
 
-  async function saveDetail(update: () => unknown, message: string, error: string) {
+  async function saveDetail(update: () => unknown, event: UsageEvent, message: string, error: string) {
     try {
       await update();
+      trackEvent(event);
+      if (event.name === 'reading_status_changed' && event.status === 'read') trackEvent({ name: 'book_finished' });
       setFeedback(message);
     } catch {
       setFeedback(error);
@@ -96,6 +104,7 @@ function BookDetails({ book, onDismiss, onSaved, onWish }: Pick<Props, 'onDismis
       showRating(value);
       await saveDetail(
         () => library.setRating(book.id, value),
+        { name: value ? 'rating_set' : 'rating_cleared' },
         value ? `Saved your rating of ${value} out of 5.` : 'Cleared your rating.',
         'Couldn’t save your rating. Try again.',
       );
@@ -122,7 +131,8 @@ function BookDetails({ book, onDismiss, onSaved, onWish }: Pick<Props, 'onDismis
           <label>Reading status
             <select name="readingStatus" value={status} onChange={(event) => {
               const next = event.target.value as ReadingStatus;
-              saveDetail(() => library.setStatus(book.id, next), `Moved to ${statuses[next]}.`, 'Couldn’t save your reading status. Try again.');
+              saveDetail(() => library.setStatus(book.id, next), { name: 'reading_status_changed', status: next },
+                `Moved to ${statuses[next]}.`, 'Couldn’t save your reading status. Try again.');
             }}>
               {Object.entries(statuses).filter(([id]) => id !== 'wishlist').map(([id, label]) => <option key={id} value={id}>{label}</option>)}
             </select>
@@ -131,7 +141,8 @@ function BookDetails({ book, onDismiss, onSaved, onWish }: Pick<Props, 'onDismis
         <label>Genre
           <select name="genre" value={book.genre ?? ''} onChange={(event) => {
             const value = event.target.value as Genre | '';
-            saveDetail(() => library.setGenre(book.id, value), 'Saved genre.', 'Couldn’t save the genre. Try again.');
+            saveDetail(() => library.setGenre(book.id, value), { name: 'genre_changed', genre: value || 'automatic' },
+              'Saved genre.', 'Couldn’t save the genre. Try again.');
           }}><GenreOptions /></select>
         </label>
         <fieldset className="book-rating">
@@ -162,6 +173,7 @@ function BookDetails({ book, onDismiss, onSaved, onWish }: Pick<Props, 'onDismis
               setSaving(true);
               try {
                 await library.moveWish(book.id, 'wishlist');
+                trackEvent({ name: 'book_moved', destination: 'wishlist' });
                 onSaved(`Moved ${book.title} to your wishlist.`);
                 onWish();
                 onDismiss();
@@ -173,6 +185,7 @@ function BookDetails({ book, onDismiss, onSaved, onWish }: Pick<Props, 'onDismis
           )}
           <button className="library-button" id="favorite-book" type="button" aria-pressed={favorite} onClick={() => saveDetail(
             () => library.setFavorite(book.id, !favorite),
+            { name: favorite ? 'favorite_removed' : 'favorite_added' },
             favorite ? 'Removed from Favorites.' : 'Added to Favorites.',
             'Couldn’t save your favorite. Try again.',
           )}>Favorite</button>
