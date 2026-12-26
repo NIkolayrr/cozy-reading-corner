@@ -1,14 +1,16 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { AnimatePresence } from 'motion/react';
-import { useSearchParams } from 'react-router';
+import { useLocation } from 'react-router';
 import { trackEvent } from '../data/analytics.ts';
 import type { Book } from '../data/library.ts';
 import { readWishlist, wishlistLink, wishlistText, type GiftBook } from '../data/wishlist.ts';
+import { routes, snapshotPayload } from '../routes.ts';
 import { AnimatedListItem } from '../shared/AnimatedListItem.tsx';
 import { Dialog } from '../shared/Dialog.tsx';
 import { useLibrary } from '../shared/useLibrary.ts';
 import { BookCover } from './BookCover.tsx';
 import { AmazonBookLink, AmazonDisclosure } from './BookPresentation.tsx';
+import { ShareActions } from './ShareActions.tsx';
 import '../../wishlist.css';
 
 function GiftIcon() {
@@ -35,34 +37,6 @@ function GiftItem({ book, children }: { book: GiftBook; children?: ReactNode }) 
 
 function ShareOptions({ wishes, close }: { wishes: Book[]; close: () => void }) {
   const link = wishlistLink(wishes, new URL(window.location.href));
-  const content = link ?? wishlistText(wishes);
-  const field = useRef<HTMLTextAreaElement>(null);
-  const [message, setMessage] = useState('');
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(content);
-      trackEvent({ name: 'share', content_type: 'wishlist', method: 'copy' });
-      setMessage(link ? 'Link copied.' : 'Wishlist copied.');
-    } catch {
-      trackEvent({ name: 'wishlist_share_failed' });
-      field.current?.focus();
-      field.current?.select();
-      setMessage('Select Copy on your device to copy the highlighted text.');
-    }
-  }
-
-  async function send() {
-    try {
-      await navigator.share(link ? { title: 'My book wishlist', url: link } : { text: content });
-      trackEvent({ name: 'share', content_type: 'wishlist', method: 'native' });
-    } catch (error) {
-      if (error instanceof Error && error.name === 'AbortError') return;
-      trackEvent({ name: 'wishlist_share_failed' });
-      setMessage('Sharing is unavailable. You can still copy your wishlist.');
-    }
-  }
-
   return (
     <>
       <div className="library-dialog-heading">
@@ -72,15 +46,7 @@ function ShareOptions({ wishes, close }: { wishes: Book[]; close: () => void }) 
       <p className="library-feedback">{link
         ? 'Anyone with the link can see these titles, authors and covers without signing in. The link keeps this version. Share a new link after changes.'
         : 'Your wishlist is too long for one link. Send the titles and authors as a message instead.'}</p>
-      <textarea className="wish-copy" ref={field} readOnly aria-label={link ? 'Wishlist link' : 'Wishlist text'}
-        value={content} rows={link ? 3 : 7} onFocus={event => event.currentTarget.select()} />
-      <div className="library-form-actions">
-        <button className="library-button library-button-primary" onClick={copy}>{link ? 'Copy link' : 'Copy list'}</button>
-        {typeof navigator.share === 'function' && <button className="library-button" onClick={send}>Send to friends</button>}
-        {link && <a className="library-button" href={link} target="_blank" rel="noopener noreferrer"
-          onClick={() => trackEvent({ name: 'wishlist_previewed' })}>Preview</a>}
-      </div>
-      <p className="library-feedback" role="status">{message}</p>
+      <ShareActions kind="wishlist" link={link} text={link ? undefined : wishlistText(wishes)} />
     </>
   );
 }
@@ -157,8 +123,7 @@ export function Wishlist({ wishes, onAdd, onFeedback }: WishlistProps) {
 }
 
 export function SharedWishlist() {
-  const [params] = useSearchParams();
-  const books = readWishlist(params.get('list'));
+  const books = readWishlist(snapshotPayload(useLocation().hash, routes.wishlist));
   return (
     <main className="shell library gift-page">
       <div className="wish-banner">

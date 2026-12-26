@@ -9,7 +9,7 @@ test('guests can save pages from the timer, reload, and choose to import their s
     const url = new URL(request.url());
     if (url.protocol.startsWith('http') && !allowed.includes(url.origin)) external.push(url.origin);
   });
-  await page.goto('/#/bookshelf');
+  await page.goto('/bookshelf');
   await expect(page.getByText(/saved only in this browser/)).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.getByRole('button', { name: 'Add a book' }).click();
@@ -32,6 +32,8 @@ test('guests can save pages from the timer, reload, and choose to import their s
     'reading_timer_started', 'reading_timer_ended', 'reading_progress_saved',
   ]);
   const events = await analyticsEvents(page);
+  expect(events.filter(event => event.name === 'page_view').map(event => event.parameters.page_location))
+    .toEqual([origin + '/bookshelf', origin + '/']);
   expect(events.every(event => event.parameters.reader_mode === 'guest')).toBe(true);
   expect(events[2].parameters).toMatchObject({ destination: 'tbr', source: 'manual' });
   expect(events.at(-1)?.parameters).toMatchObject({ source: 'timer' });
@@ -62,7 +64,7 @@ test('guests can save pages from the timer, reload, and choose to import their s
 
 test('only successful edits count, including theme removal and deleting a wish', async ({ page }) => {
   await mockAnalytics(page);
-  await page.goto('/#/bookshelf');
+  await page.goto('/bookshelf');
   await page.getByRole('button', { name: 'Add a book' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('button', { name: 'Add manually' }).click();
@@ -95,7 +97,7 @@ test('only successful edits count, including theme removal and deleting a wish',
 });
 
 test('guest wishlist changes reach other tabs and survive signing in without importing', async ({ page, context }) => {
-  await page.goto('/#/bookshelf');
+  await page.goto('/bookshelf');
   await page.getByRole('button', { name: 'Wishlist', exact: true }).click();
   await page.getByRole('button', { name: 'Add to wishlist' }).click();
   const dialog = page.getByRole('dialog');
@@ -103,7 +105,7 @@ test('guest wishlist changes reach other tabs and survive signing in without imp
   await dialog.getByLabel('Title', { exact: true }).fill('Winter Atlas');
   await dialog.getByRole('button', { name: 'Save to wishlist' }).click();
   const other = await context.newPage();
-  await other.goto('/#/bookshelf');
+  await other.goto('/bookshelf');
   await expect(other.locator('#book-count')).toHaveText('0 books');
   await page.getByRole('button', { name: 'Move to TBR' }).click();
   await expect(other.getByRole('button', { name: 'Winter Atlas' })).toBeVisible();

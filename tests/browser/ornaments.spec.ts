@@ -1,0 +1,95 @@
+import { libraryKey } from '../../src/data/library.ts';
+import { expect, legacyBooks, signInWithGoogle, test } from './fixtures.ts';
+
+test('decorates empty shelves, edits and removes individual ornaments without adding books', async ({ page }) => {
+  await page.goto('/bookshelf');
+  const add = page.getByRole('button', { name: 'Add ornament' });
+  const picker = page.getByRole('dialog');
+  const tbr = page.getByRole('region', { name: 'To be read' });
+  const read = page.getByRole('region', { name: 'Read', exact: true });
+  await add.click();
+  await expect(picker.getByRole('radio')).toHaveCount(8);
+  await expect(picker.getByRole('radio', { name: 'Brass orb', exact: true })).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(picker.getByRole('radio', { name: 'Oat vase', exact: true })).toBeChecked();
+  await page.keyboard.press('Escape');
+  await expect(add).toBeFocused();
+  await add.press('Enter');
+  await picker.getByRole('radio', { name: /Sleeping cat/ }).check();
+  await picker.getByRole('radio', { name: 'Read', exact: true }).check();
+  await picker.getByRole('button', { name: 'Add to shelf' }).click();
+  await expect(read.getByRole('button', { name: 'Sleeping cat' })).toBeFocused();
+  await expect(page.locator('#book-count')).toHaveText('0 books');
+  await page.reload();
+  await read.getByRole('button', { name: 'Sleeping cat' }).click();
+  await picker.getByRole('radio', { name: 'To be read' }).check();
+  await picker.getByRole('radio', { name: /Mantel clock/ }).check();
+  await picker.getByRole('button', { name: 'Save changes' }).click();
+  const clock = tbr.getByRole('button', { name: 'Mantel clock' });
+  await expect(clock).toBeFocused();
+  await expect(read.locator('.shelf-ornament')).toHaveCount(0);
+  await expect(tbr.getByRole('button', { name: 'Pick my next read' })).toBeDisabled();
+  await expect(page.locator('#book-count')).toHaveText('0 books');
+  await clock.click();
+  await picker.getByRole('button', { name: 'Remove' }).click();
+  await expect(add).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Arrange', exact: true })).toBeDisabled();
+  await page.reload();
+  await expect(page.locator('.shelf-empty')).toHaveCount(2);
+});
+
+test('imports decorated shelves, arranges books and ornaments together, and syncs changes', async ({ page, isMobile }) => {
+  await page.goto('/bookshelf');
+  await page.evaluate(({ key, books }) => {
+    localStorage.setItem(key, JSON.stringify(books));
+  }, { key: libraryKey, books: [legacyBooks[1], legacyBooks[2]] });
+  await page.reload();
+  const add = page.getByRole('button', { name: 'Add ornament' });
+  const picker = page.getByRole('dialog');
+  const tbr = page.getByRole('region', { name: 'To be read' });
+  const order = () => tbr.locator('[data-item-id]:not([inert])').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-title')));
+  await add.click();
+  await picker.getByRole('button', { name: 'Add to shelf' }).click();
+  await page.getByRole('button', { name: 'Arrange', exact: true }).click();
+  await page.getByRole('button', { name: 'Move left' }).click();
+  const layout = ['Winter Atlas', 'Brass orb', 'A Quiet Orbit'];
+  await expect.poll(order).toEqual(layout);
+
+  await signInWithGoogle(page);
+  await expect(page.getByRole('complementary', { name: 'Browser shelf' })).toContainText('1 ornament');
+  await page.getByRole('button', { name: 'Import shelf' }).click();
+  await expect.poll(order).toEqual(layout);
+  await page.getByRole('button', { name: 'Arrange', exact: true }).click();
+  await tbr.getByRole('button', { name: 'Brass orb' }).click();
+  await page.getByRole('button', { name: 'Move right' }).click();
+  await expect.poll(order).toEqual(['Winter Atlas', 'A Quiet Orbit', 'Brass orb']);
+  if (!isMobile) {
+    const orb = tbr.getByRole('button', { name: 'Brass orb' });
+    const first = tbr.getByRole('button', { name: /Winter Atlas/ });
+    await orb.dragTo(first, { targetPosition: { x: 5, y: 30 } });
+    await expect.poll(order).toEqual(['Brass orb', 'Winter Atlas', 'A Quiet Orbit']);
+    await first.dragTo(orb, { targetPosition: { x: 5, y: 30 } });
+    await expect.poll(order).toEqual(layout);
+    await orb.click();
+    await page.getByRole('button', { name: 'Move right' }).click();
+    await expect.poll(order).toEqual(['Winter Atlas', 'A Quiet Orbit', 'Brass orb']);
+  }
+  await page.getByRole('button', { name: 'Done arranging' }).click();
+  await add.click();
+  await picker.getByRole('radio', { name: /Oat vase/ }).check();
+  await picker.getByRole('button', { name: 'Add to shelf' }).click();
+  await expect(tbr.getByRole('button', { name: 'Oat vase' })).toBeFocused();
+  await page.reload();
+  await expect.poll(order).toEqual(['Winter Atlas', 'A Quiet Orbit', 'Brass orb', 'Oat vase']);
+  await expect(page.locator('#book-count')).toHaveText('2 books');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.getByRole('button', { name: 'Favorites', exact: true }).click();
+  await expect.poll(order).toEqual(['Winter Atlas']);
+  await expect(add).toBeHidden();
+  await page.getByRole('button', { name: 'All books' }).click();
+  await tbr.getByRole('button', { name: 'Brass orb' }).click();
+  await picker.getByRole('button', { name: 'Remove' }).click();
+  await expect(picker).toBeHidden();
+  await page.reload();
+  await expect.poll(order).toEqual(['Winter Atlas', 'A Quiet Orbit', 'Oat vase']);
+});

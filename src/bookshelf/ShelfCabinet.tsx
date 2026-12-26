@@ -1,11 +1,11 @@
-import { useRef, useState, type CSSProperties, type PointerEvent } from 'react'
-import { AnimatePresence } from 'motion/react'
+import { useRef, useState, type PointerEvent } from 'react'
 import { trackEvent } from '../data/analytics.ts'
-import { orderedBooks, ratingOf, statusOf, type Book } from '../data/library.ts'
+import { orderedItems, statusOf, type Book, type BookDisplay, type ShelfItem } from '../data/library.ts'
+import type { Ornament, Shelf } from '../data/ornaments.ts'
 import { useLibrary } from '../shared/useLibrary.ts';
-import { AnimatedListItem } from '../shared/AnimatedListItem.tsx'
-import { BookCover, jacketFor } from './BookCover.tsx'
+import { itemName, ShelfRow, stackLevels, stackLimit } from './ShelfRow.tsx'
 import { BookFeedback } from './BookPresentation.tsx'
+import { OrnamentDialog } from './OrnamentDialog.tsx'
 
 const views = [
   { id: 'all', label: 'All books' },
@@ -14,7 +14,6 @@ const views = [
   { id: 'for-you', label: 'For You' },
 ] as const
 export type ShelfView = (typeof views)[number]['id']
-type Shelf = 'tbr' | 'read'
 
 type Props = {
   books: Book[]
@@ -49,22 +48,45 @@ function emptyShelf(view: ShelfView, shelf: Shelf) {
   return shelf === 'tbr' ? 'Books you want to read will appear here.' : 'Finished books will appear here.'
 }
 
+function itemShelf(item: ShelfItem) {
+  return 'kind' in item ? item.shelf : statusOf(item)
+}
+
+const displayOptions = [
+  { id: 'vertical', label: 'Vertical', icon: 'M4 3h6v18H4zM14 5h6v16h-6z' },
+  { id: 'horizontal', label: 'Horizontal', icon: 'M3 9h16v5H3zM3 16h18v5H3z' },
+  { id: 'cover', label: 'Cover out', icon: 'M5 3h14v18H5zM8 3v18M11 8h5M11 11h3' },
+] as const
+
 function dropPosition(event: PointerEvent, drag: PointerDrag): DropPosition | null {
   const hit = document.elementFromPoint(event.clientX, event.clientY)
   const row = hit?.closest<HTMLElement>('[data-shelf]')
-  if (!row || row !== drag.tile.parentElement || hit?.closest('[data-book-id]') === drag.tile) return null
+  if (!row || row !== drag.tile.parentElement || hit?.closest('[data-item-id]') === drag.tile) return null
 
-  const before = [...row.querySelectorAll<HTMLElement>('[data-book-id]:not([inert])')].find((tile) => {
+  const tiles = [...row.querySelectorAll<HTMLElement>('[data-item-id]:not([inert])')]
+  const horizontal = hit?.closest<HTMLElement>('[data-display="horizontal"] button')
+  if (horizontal) {
+    // The first item in a stack is at the bottom, so dropping above it inserts after it.
+    const bounds = horizontal.getBoundingClientRect()
+    const after = event.clientY < bounds.top + bounds.height / 2
+    const index = tiles.findIndex(tile => tile.contains(horizontal))
+    const before = tiles[index + (after ? 1 : 0)]
+    return { shelf: row.dataset.shelf as Shelf, before: before?.dataset.itemId }
+  }
+  const before = tiles.find((tile) => {
     const bounds = tile.getBoundingClientRect()
     return (
       event.clientY < bounds.top || (event.clientY < bounds.bottom && event.clientX < bounds.left + bounds.width / 2)
     )
   })
-  return { shelf: row.dataset.shelf as Shelf, before: before?.dataset.bookId }
+  return { shelf: row.dataset.shelf as Shelf, before: before?.dataset.itemId }
 }
 
 export function ShelfCabinet({ books, view, onView, onOpenBook, feedback, onFeedback }: Props) {
-  const { library } = useLibrary()
+  const { library, items } = useLibrary()
+  const [ornament, setOrnament] = useState<Ornament | 'new' | null>(null)
+  const ornamentTarget = useRef<string | null>(null)
+  const addOrnament = useRef<HTMLButtonElement>(null)
   const [arrange, setArrange] = useState(false)
   const [selectedId, setSelectedId] = useState<string>()
   const [draggingId, setDraggingId] = useState<string>()
@@ -73,19 +95,20 @@ export function ShelfCabinet({ books, view, onView, onOpenBook, feedback, onFeed
   const lastPick = useRef<string | undefined>(undefined)
   const navigation = useRef<HTMLDivElement>(null)
   const cabinet = useRef<HTMLDivElement>(null)
-  const visible = view === 'favorites' ? books.filter((book) => book.shelf === 'favorites') : books
+  const visible = view === 'favorites' ? books.filter(book => book.shelf === 'favorites') : items
   const shelves = {
-    tbr: visible.filter((book) => statusOf(book) === 'tbr'),
-    read: visible.filter((book) => statusOf(book) === 'read'),
+    tbr: visible.filter(item => itemShelf(item) === 'tbr'),
+    read: visible.filter(item => itemShelf(item) === 'read'),
   }
   const selectedShelf =
-    Object.values(shelves).find((shelf) => shelf.some((book) => book.id === selectedId)) ??
+    Object.values(shelves).find((shelf) => shelf.some(item => item.id === selectedId)) ??
     (shelves.tbr.length ? shelves.tbr : shelves.read)
   const selectedIndex = Math.max(
     0,
-    selectedShelf.findIndex((book) => book.id === selectedId),
+    selectedShelf.findIndex(item => item.id === selectedId),
   )
   const selected = selectedShelf[selectedIndex]
+  const levels = stackLevels(selectedShelf)
   const arranging = arrange && view === 'all' && Boolean(selected)
 
   function changeView(next: ShelfView) {
@@ -104,43 +127,75 @@ export function ShelfCabinet({ books, view, onView, onOpenBook, feedback, onFeed
     }
   }
 
-  async function moveBook(id: string, before?: string) {
+  function itemButton(id: string) {
+    return cabinet.current?.querySelector<HTMLButtonElement>(`[data-item-id="${CSS.escape(id)}"]:not([inert]) button`)
+  }
+
+  function openOrnament(selection: Ornament | 'new') {
+    ornamentTarget.current = selection === 'new' ? null : selection.id
+    setOrnament(selection)
+  }
+
+  function ornamentSaved(item: Ornament, removed: boolean) {
+    ornamentTarget.current = removed ? null : item.id
+    setSelectedId(removed ? undefined : item.id)
+    if (removed) setArrange(false)
+    const action = removed ? 'removed' : ornament === 'new' ? 'added' : 'updated'
+    onFeedback(`${itemName(item)} ${action}.${!removed && !arranging ? ' Use Arrange to move it.' : ''}`)
+    setOrnament(null)
+  }
+
+  function returnOrnamentFocus() {
+    const target = ornamentTarget.current && itemButton(ornamentTarget.current)
+    const button = target || addOrnament.current
+    button?.scrollIntoView({ block: 'nearest' })
+    return button
+  }
+
+  async function moveItem(id: string, before?: string) {
     if (id === before) return
     try {
-      const order = await library.moveBook(id, before)
+      const order = await library.moveItem(id, before)
       trackEvent({ name: 'shelf_reordered' })
       setSelectedId(id)
-      const saved = orderedBooks(books, order)
-      const book = saved.find((item) => item.id === id)
-      if (!book) return
-      const position = saved.filter((item) => statusOf(item) === statusOf(book)).indexOf(book) + 1
-      onFeedback(`${book.title} moved to position ${position}.`)
+      const row = shelves.tbr.some(item => item.id === id) ? shelves.tbr : shelves.read
+      const saved = orderedItems(row, order)
+      const index = saved.findIndex(item => item.id === id)
+      if (index >= 0) onFeedback(`${itemName(saved[index])} moved to position ${index + 1}.`)
     } catch {
       onFeedback('Couldn’t save the new shelf order. Try again.')
+    }
+  }
+
+  async function changeDisplay(book: Book, display: BookDisplay) {
+    if ((book.display ?? 'vertical') === display) return
+    try {
+      await library.setBookDisplay(book.id, display)
+      onFeedback(display === 'horizontal' ? `Place horizontal books side by side to stack up to ${stackLimit}.` : '')
+    } catch {
+      onFeedback('Couldn’t save the book position. Try again.')
     }
   }
 
   function moveSelection(direction: -1 | 1) {
     if (!selected || !selectedShelf[selectedIndex + direction]) return
     const before = selectedShelf[selectedIndex + (direction === -1 ? -1 : 2)]?.id
-    moveBook(selected.id, before)
+    moveItem(selected.id, before)
     if (!selectedShelf[selectedIndex + 2 * direction]) {
       requestAnimationFrame(() => {
-        cabinet.current
-          ?.querySelector<HTMLButtonElement>(`[data-book-id="${CSS.escape(selected.id)}"] .book-spine`)
-          ?.focus()
+        itemButton(selected.id)?.focus()
       })
     }
   }
 
   function startDrag(event: PointerEvent<HTMLDivElement>) {
     if (!arranging || event.pointerType === 'touch' || event.button !== 0 || !(event.target instanceof Element)) return
-    const tile = event.target.closest<HTMLElement>('[data-book-id]')
-    if (!tile?.dataset.bookId) return
+    const tile = event.target.closest<HTMLElement>('[data-item-id]')
+    if (!tile?.dataset.itemId) return
     pointer.current = {
       pointerId: event.pointerId,
       tile,
-      id: tile.dataset.bookId,
+      id: tile.dataset.itemId,
       x: event.clientX,
       y: event.clientY,
       dragging: false,
@@ -178,7 +233,7 @@ export function ShelfCabinet({ books, view, onView, onOpenBook, feedback, onFeed
     if (!drag || drag.pointerId !== event.pointerId) return
     const position = drag.dragging ? dropPosition(event, drag) : null
     clearDrag()
-    if (position) moveBook(drag.id, position.before)
+    if (position) moveItem(drag.id, position.before)
   }
 
   function pickBook() {
@@ -208,6 +263,13 @@ export function ShelfCabinet({ books, view, onView, onOpenBook, feedback, onFeed
           ))}
         </div>
         <div className='shelf-toolbar' id='shelf-toolbar' hidden={view !== 'all'}>
+          <button className='library-button add-ornament' type='button' aria-haspopup='dialog'
+            ref={addOrnament} onClick={() => openOrnament('new')}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M10 3c1.2 7.3 2.7 8.8 10 10-7.3 1.2-8.8 2.7-10 10-1.2-7.3-2.7-8.8-10-10 7.3-1.2 8.8-2.7 10-10ZM19 0c.6 3.7 1.3 4.4 5 5-3.7.6-4.4 1.3-5 5-.6-3.7-1.3-4.4-5-5 3.7-.6 4.4-1.3 5-5Z" />
+            </svg>
+            Add ornament
+          </button>
           <button
             className='library-button'
             id='arrange-books'
@@ -219,7 +281,7 @@ export function ShelfCabinet({ books, view, onView, onOpenBook, feedback, onFeed
             {arranging ? 'Done arranging' : 'Arrange'}
           </button>
           <div className='shelf-move-actions' id='shelf-move-actions' hidden={!arranging}>
-            <span id='selected-book-name'>{selected?.title}</span>
+            <span id='selected-book-name'>{selected && itemName(selected)}</span>
             <button
               className='library-button'
               id='move-book-left'
@@ -227,7 +289,7 @@ export function ShelfCabinet({ books, view, onView, onOpenBook, feedback, onFeed
               disabled={!selectedShelf[selectedIndex - 1]}
               onClick={() => moveSelection(-1)}
             >
-              Move left
+              {levels[selectedIndex] > 0 ? 'Move down' : 'Move left'}
             </button>
             <button
               className='library-button'
@@ -236,8 +298,24 @@ export function ShelfCabinet({ books, view, onView, onOpenBook, feedback, onFeed
               disabled={!selectedShelf[selectedIndex + 1]}
               onClick={() => moveSelection(1)}
             >
-              Move right
+              {levels[selectedIndex + 1] > 0 ? 'Move up' : 'Move right'}
             </button>
+            {selected && 'kind' in selected && (
+              <button className='library-button' type='button' aria-label='Edit ornament' aria-haspopup='dialog' onClick={() => openOrnament(selected)}>Edit</button>
+            )}
+            {selected && 'title' in selected && (
+              <div className='book-display' role='group' aria-label='Book display'>
+                {displayOptions.map(({ id, label, icon }) => (
+                  <button key={id} type='button' className='library-button'
+                    aria-pressed={(selected.display ?? 'vertical') === id}
+                    onClick={() => changeDisplay(selected, id)}>
+                    <svg aria-hidden='true' width='17' height='17' viewBox='0 0 24 24' fill='none'
+                      stroke='currentColor' strokeWidth='1.7' strokeLinejoin='round'><path d={icon} /></svg>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -252,78 +330,26 @@ export function ShelfCabinet({ books, view, onView, onOpenBook, feedback, onFeed
           onPointerUp={endDrag}
           onPointerCancel={clearDrag}
         >
-          {(['tbr', 'read'] as const).map((shelf) => {
-            const heading = `${shelf}-shelf-heading`
-            const bookOrder = JSON.stringify(shelves[shelf].map((book) => book.id))
-            return (
-              <section key={shelf} className='bookshelf' aria-labelledby={heading}>
-                <div className='bookshelf-heading'>
-                  <h2 id={heading}>{shelf === 'tbr' ? 'To be read' : 'Read'}</h2>
-                  {shelf === 'tbr' && (
-                    <button
-                      className='library-button'
-                      id='pick-next-book'
-                      type='button'
-                      aria-haspopup='dialog'
-                      aria-controls='book-dialog'
-                      hidden={view !== 'all'}
-                      disabled={!shelves.tbr.length}
-                      onClick={pickBook}
-                    >
-                      Pick my next read
-                    </button>
-                  )}
-                </div>
-                <ul
-                  className={`shelf-books${drop?.shelf === shelf ? ' is-drop-target' : ''}`}
-                  data-shelf={shelf}
-                  aria-labelledby={heading}
-                >
-                  <AnimatePresence initial={false} mode='popLayout'>
-                    {shelves[shelf].map((book) => {
-                      const jacket = jacketFor(book.id)
-                      const rating = ratingOf(book)
-                      const title = `${book.title}${book.author ? ` by ${book.author}` : ''}${rating ? `, your rating ${rating} out of 5` : ''}`
-                      return (
-                        <AnimatedListItem
-                          key={`book-${book.id}`}
-                          layout='position'
-                          layoutDependency={bookOrder}
-                          data-book-id={book.id}
-                          data-title={book.title}
-                          className={`shelf-book${draggingId === book.id ? ' is-dragging' : ''}${drop?.before === book.id ? ' is-drop-before' : ''}`}
-                          style={{ '--spine-width': `${jacket.width}rem` } as CSSProperties}
-                        >
-                          <button
-                            className='book-spine'
-                            type='button'
-                            title={title}
-                            aria-label={title}
-                            style={jacket.style}
-                            aria-pressed={arranging ? selected?.id === book.id : undefined}
-                            onClick={() => (arranging ? setSelectedId(book.id) : onOpenBook(book))}
-                          >
-                            <BookCover className='shelf-book-cover' book={book} />
-                            <span className='book-spine-title'>{book.title}</span>
-                            <span className={`book-spine-mark${rating ? ' is-rated' : ''}`} aria-hidden='true'>
-                              {rating ? `★ ${rating}` : '✧'}
-                            </span>
-                          </button>
-                        </AnimatedListItem>
-                      )
-                    })}
-                    {!shelves[shelf].length && (
-                      <AnimatedListItem key='empty' className='shelf-empty'>
-                        {emptyShelf(view, shelf)}
-                      </AnimatedListItem>
-                    )}
-                  </AnimatePresence>
-                </ul>
-              </section>
-            )
-          })}
+          {(['tbr', 'read'] as const).map(shelf => (
+            <ShelfRow key={shelf} shelf={shelf} row={shelves[shelf]} empty={emptyShelf(view, shelf)}
+              selectedId={arranging ? selected?.id : undefined} draggingId={draggingId} drop={drop}
+              onSelect={item => {
+                if (arranging) setSelectedId(item.id)
+                else if ('kind' in item) openOrnament(item)
+                else onOpenBook(item)
+              }}>
+              {shelf === 'tbr' && (
+                <button className='library-button' id='pick-next-book' type='button'
+                  aria-haspopup='dialog' aria-controls='book-dialog' hidden={view !== 'all'}
+                  disabled={!shelves.tbr.some(item => 'title' in item)} onClick={pickBook}>
+                  Pick my next read
+                </button>
+              )}
+            </ShelfRow>
+          ))}
         </div>
       </div>
+      <OrnamentDialog selection={ornament} onDismiss={() => setOrnament(null)} onSaved={ornamentSaved} returnFocus={returnOrnamentFocus} />
     </>
   )
 }

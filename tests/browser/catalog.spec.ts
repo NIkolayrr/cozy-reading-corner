@@ -20,7 +20,7 @@ test('preserves ISBN search, author suggestions, recommendations, and catalog fa
         : query.get('author') === 'Rowan Gray' ? [atlas] : [];
     return route.fulfill({ json: { docs } });
   });
-  await page.goto('/#/bookshelf');
+  await page.goto('/bookshelf');
   const add = page.getByRole('dialog', { name: 'Add a book' });
   await page.getByRole('button', { name: 'Add a book', exact: true }).click();
   const query = add.getByRole('searchbox');
@@ -84,7 +84,7 @@ test('recovers covers for older catalog entries and falls back when an image is 
   await page.context().route('https://covers.openlibrary.org/b/id/811-M.jpg?default=false', (route) => route.fulfill({ status: 404, body: '' }));
 
   const failedCover = page.waitForResponse('https://covers.openlibrary.org/b/id/811-M.jpg?default=false');
-  await page.goto('/#/bookshelf');
+  await page.goto('/bookshelf');
   const current = page.getByRole('region', { name: 'Currently reading' });
   await current.scrollIntoViewIfNeeded();
   await expect(current.locator('.book-cover-image')).toHaveAttribute('data-loaded', 'true');

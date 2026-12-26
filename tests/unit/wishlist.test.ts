@@ -9,7 +9,7 @@ test('shares only book details and preserves international titles', () => {
   const book = { ...gift, id: 'secret-id', page: 45, rating: 5, shelf: 'favorites', lastReadAt: 123 };
   const link = wishlistLink([book], url);
   assert.ok(link);
-  assert.match(link, /^https:\/\/example.test\/reader\/#\/wishlist\?list=[\w-]+$/);
+  assert.match(link, /^https:\/\/example.test\/reader\/wishlist#list=[\w-]+$/);
   const payload = link.split('list=')[1];
   assert.deepEqual(readWishlist(payload), [gift]);
   assert.deepEqual(JSON.parse(Buffer.from(payload, 'base64url').toString()), [[gift.title, gift.author, gift.cover]]);

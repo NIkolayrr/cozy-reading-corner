@@ -23,7 +23,7 @@ export type UsageEvent =
   | { name: 'genre_changed'; genre: Genre | 'automatic' }
   | { name: 'theme_changed'; genre: Genre }
   | { name: 'shelf_view_changed'; view: 'all' | 'favorites' | 'wishlist' | 'for-you' }
-  | { name: 'share'; content_type: 'wishlist'; method: 'copy' | 'native' }
+  | { name: 'share'; content_type: 'wishlist' | 'bookshelf'; method: 'copy' | 'native' }
   | { name: 'reading_mood_changed'; mood: Mood }
   | { name: 'background_motion_changed'; motion: 'paused' | 'playing' }
   | { name: 'reading_timer_started' | 'reading_timer_completed' | 'reading_timer_ended'
@@ -46,10 +46,10 @@ async function loadAnalytics() {
   };
 }
 
-// Only report the two app routes. Gift links contain shared titles and book links have private IDs.
+// Only report the two app routes. Shared links contain book details and book links have private IDs.
 export function trackPage(pathname: string) {
   const next = pathname === routes.room || pathname === routes.bookshelf
-    ? location.origin + location.pathname + '#' + pathname : null;
+    ? location.origin + pathname : null;
   if (next === pageLocation) return;
   pageLocation = next;
   if (next) analyticsReady ??= loadAnalytics().catch(error => {

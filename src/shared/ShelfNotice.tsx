@@ -51,10 +51,15 @@ function ImportShelf({ library, email }: { library: CloudLibrary; email: string 
   }
 
   const count = shelf.books.length;
-  const items = count ? `${count} ${count === 1 ? 'book' : 'books'} with reading progress` : '';
+  const ornaments = shelf.items.length - count;
+  const items = new Intl.ListFormat('en').format([
+    count ? `${count} ${count === 1 ? 'book' : 'books'} with reading progress` : '',
+    ornaments ? `${ornaments} ${ornaments === 1 ? 'ornament' : 'ornaments'}` : '',
+    shelf.challenge ? 'your saved challenge' : '',
+  ].filter(Boolean));
   return (
     <aside className="import-shelf" aria-label="Browser shelf">
-      <p>Move {items}{shelf.challenge && (count ? ' and your saved challenge' : 'your saved challenge')} from
+      <p>Move {items} from
         this browser to <strong>{email ?? 'your account'}</strong>? Existing cloud copies take priority.{' '}
         {demo ? 'This demo leaves your browser copy intact.' : 'The browser copy will be removed after import.'}</p>
       {message && <p role="alert">{message}</p>}

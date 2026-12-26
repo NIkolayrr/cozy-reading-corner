@@ -13,6 +13,7 @@ import { CurrentReading } from './CurrentReading.tsx';
 import { ReadingChallenge, useChallengeDeck } from './ReadingChallenge.tsx';
 import { Recommendations } from './Recommendations.tsx';
 import { ShelfCabinet, type ShelfView } from './ShelfCabinet.tsx';
+import { ShareShelf } from './ShareShelf.tsx';
 
 export function Bookshelf() {
   const { account } = useAccount();
@@ -20,7 +21,7 @@ export function Bookshelf() {
 }
 
 function ReaderShelf() {
-  const { books: collection } = useLibrary();
+  const { books: collection, items } = useLibrary();
   const books = collection.filter(item => item.status !== 'wishlist');
   const wishes = collection.filter(item => item.status === 'wishlist');
   const [view, setView] = useState<ShelfView>('all');
@@ -71,6 +72,7 @@ function ReaderShelf() {
             <div className="library-form-actions library-heading-actions">
               <button className="library-button library-button-primary" id="add-book" type="button" aria-haspopup="dialog" onClick={() => openAdd({ wishlist: view === 'wishlist' })}>Add a book</button>
               <button className="library-button" id="draw-reading-challenge" type="button" aria-haspopup="dialog" onClick={challenge.openDeck}>Draw a challenge</button>
+              <ShareShelf items={items} disabled={items.length === wishes.length} />
             </div>
           </div>
         </div>

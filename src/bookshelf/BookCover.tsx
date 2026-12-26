@@ -1,20 +1,13 @@
-import { useAccount } from '../shared/useLibrary.ts';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { catalog } from '../data/catalog.ts';
+import { jackets, jacketIndex } from '../data/jackets.ts';
 import { isCoverId, type Book } from '../data/library.ts';
+import { useAccount } from '../shared/useLibrary.ts';
 
-const jackets = [
-  { color: '#152b43', width: 3.1, height: 91 },
-  { color: '#5c2832', width: 2.85, height: 84 },
-  { color: '#284434', width: 3.6, height: 96 },
-  { color: '#743e2b', width: 3.25, height: 89 },
-  { color: '#193849', width: 2.8, height: 81 },
-  { color: '#49344c', width: 3.85, height: 93 },
-];
+type CoverBook = Pick<Book, 'title' | 'author' | 'catalogWork' | 'cover'> & { id?: string; jacket?: number };
 
-export function jacketFor(id: string) {
-  const hash = Array.from(id).reduce((sum, character) => sum + character.charCodeAt(0), 0);
-  const index = hash % jackets.length;
+export function jacketFor(book: CoverBook) {
+  const index = book.jacket ?? jacketIndex(book.id ?? book.catalogWork ?? book.title);
   const jacket = jackets[index];
   return {
     width: jacket.width,
@@ -36,8 +29,6 @@ function CoverImage({ src }: { src: string }) {
       onLoad={() => setStatus('loaded')} onError={() => setStatus('failed')} />
   );
 }
-
-type CoverBook = Pick<Book, 'title' | 'author' | 'catalogWork' | 'cover'> & { id?: string };
 
 export function BookCover({ book, className, size = 'M' }: { book: CoverBook; className: string; size?: 'S' | 'M' }) {
   const { account } = useAccount();
@@ -64,7 +55,7 @@ export function BookCover({ book, className, size = 'M' }: { book: CoverBook; cl
   const src = isCoverId(cover) ? `https://covers.openlibrary.org/b/id/${cover}-${size}.jpg?default=false` : undefined;
   return (
     <span ref={wrapper} className={`book-jacket ${className}`} aria-hidden="true"
-      style={jacketFor(id ?? catalogWork ?? book.title).style}>
+      style={jacketFor(book).style}>
       <span className="book-jacket-art">
         {src && <CoverImage key={src} src={src} />}
       </span>

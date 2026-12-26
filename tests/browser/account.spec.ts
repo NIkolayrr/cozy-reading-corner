@@ -110,7 +110,7 @@ test('Firestore rejects non-Google sessions even for their own shelves', async (
 });
 
 test('offers only Google sign-in and keeps the timer public', async ({ page }) => {
-  await page.goto('/#/bookshelf');
+  await page.goto('/bookshelf');
   await page.getByRole('button', { name: 'Create an account' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('button', { name: 'Continue with Google' })).toBeVisible();

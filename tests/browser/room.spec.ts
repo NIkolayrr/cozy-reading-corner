@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { analyticsEvents, expect, legacyBooks, mockAnalytics, seedBooks, signInWithGoogle, test } from './fixtures.ts'
+import { analyticsEvents, expect, legacyBooks, mockAnalytics, origin, seedBooks, signInWithGoogle, test } from './fixtures.ts'
 
 async function setTimerTime(page: Page, time: number) {
   // Advance the timer's wall clock while keeping browser animation timing real.
@@ -22,13 +22,13 @@ test('switches routes and goes back without reloading the document', async ({ pa
   expect(stylesheets.length).toBeGreaterThan(0)
   expect(stylesheets.every((href) => /assets\/.+-[\w-]+\.css$/.test(href ?? ''))).toBe(true)
   await navigation.getByRole('link', { name: 'My Bookshelf' }).click()
-  await expect(page).toHaveURL(/\/#\/bookshelf$/)
+  await expect(page).toHaveURL(origin + '/bookshelf')
   await expect(navigation.getByRole('link', { name: 'My Bookshelf' })).toHaveAttribute('aria-current', 'page')
   await expect(page.locator('body')).toHaveClass('library-page')
   await expect(page).toHaveTitle('My Bookshelf | Cozy Reading Corner')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   await navigation.getByRole('link', { name: 'Reading Room' }).click()
-  await expect(page).toHaveURL(/\/#\/$/)
+  await expect(page).toHaveURL(origin + '/')
   await expect(page).toHaveTitle('Reading Room | Cozy Reading Corner')
   await expect(page.locator('body')).not.toHaveClass('library-page')
   await page.goBack()
@@ -63,23 +63,28 @@ test('sets a reading duration with the minute controls or a custom value', async
 test('keeps old links and refreshable book routes working', async ({ page }) => {
   await seedBooks(page)
   await page.goto('/bookshelf.html?book=reading')
-  await expect(page).toHaveURL(/\/#\/bookshelf\?book=reading$/)
+  await expect(page).toHaveURL(/\/bookshelf\?book=reading$/)
   await expect(page.getByRole('dialog', { name: 'The Lantern Room' })).toBeVisible()
   await page.reload()
   const details = page.getByRole('dialog', { name: 'The Lantern Room' })
   await expect(details.getByLabel('Current page')).toHaveValue('47')
   await details.getByRole('button', { name: 'Close', exact: true }).click()
-  await expect(page).toHaveURL(/\/#\/bookshelf$/)
+  await expect(page).toHaveURL(/\/bookshelf$/)
+
+  await page.goto('/')
+  await page.goto('/#/bookshelf?book=reading')
+  await expect(page).toHaveURL(origin + '/bookshelf?book=reading')
+  await expect(details).toBeVisible()
 
   await page.goto('/index.html?book=later#reading-timer')
-  await expect(page).toHaveURL(/\/#\/\?book=later#reading-timer$/)
+  await expect(page).toHaveURL(/\/\?book=later#reading-timer$/)
   await expect(page.getByRole('link', { name: 'Reading Winter Atlas' })).toBeVisible()
   await expect(page.getByText('Start at page 1')).toBeVisible()
   await page.getByRole('link', { name: 'Reading Winter Atlas' }).click()
-  await expect(page).toHaveURL(/\/#\/bookshelf\?book=later$/)
+  await expect(page).toHaveURL(/\/bookshelf\?book=later$/)
   const winter = page.getByRole('dialog', { name: 'Winter Atlas' })
   await winter.getByRole('link', { name: 'Start reading', exact: true }).click()
-  await expect(page).toHaveURL(/\/#\/\?book=later#reading-timer$/)
+  await expect(page).toHaveURL(/\/\?book=later#reading-timer$/)
   await expect(page.getByRole('link', { name: 'Reading Winter Atlas' })).toBeVisible()
   await page.goBack()
   await expect(winter).toBeVisible()
@@ -187,6 +192,7 @@ test('pauses ambient motion and runs, pauses, resumes, chimes, and saves reading
   const now = Date.now()
   await setTimerTime(page, now)
   await page.goto('/#/?book=reading#reading-timer')
+  await expect(page).toHaveURL(origin + '/?book=reading#reading-timer')
   await expect(page.getByRole('link', { name: 'Reading The Lantern Room' })).toBeVisible()
   await page.locator('label[for="mood-woodland"]').click()
   await expect(page.locator('#mood-woodland')).toBeChecked()
@@ -225,7 +231,7 @@ test('pauses ambient motion and runs, pauses, resumes, chimes, and saves reading
   await expect(page.getByRole('button', { name: 'Start reading' })).toBeFocused()
   await expect(page.getByText('Page 56 of 80', { exact: true })).toBeVisible()
   await page.getByRole('link', { name: 'Reading The Lantern Room' }).click()
-  await expect(page).toHaveURL(/\/#\/bookshelf\?book=reading$/)
+  await expect(page).toHaveURL(/\/bookshelf\?book=reading$/)
   await expect(page.getByRole('dialog', { name: 'The Lantern Room' }).getByLabel('Current page')).toHaveValue('56')
 })
 
@@ -256,7 +262,7 @@ test('offers the current read at timeout without a preselection and saves the la
   await expect(dialog.getByText('Page 80 of 80')).toBeVisible()
   await dialog.getByRole('button', { name: 'Done' }).click()
   await expect(dialog).toBeHidden()
-  await page.goto('/#/bookshelf?book=reading')
+  await page.goto('/bookshelf?book=reading')
   await page.reload()
   await expect(page.getByLabel('Reading status')).toHaveValue('read')
   await expect(page.getByLabel('Current page')).toHaveValue('80')

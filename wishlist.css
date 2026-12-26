@@ -119,19 +119,6 @@
   text-underline-offset: 0.2em;
 }
 
-.wish-copy {
-  display: block;
-  width: 100%;
-  margin: 1rem 0;
-  padding: 0.8rem;
-  resize: vertical;
-  border: 1px solid var(--library-line);
-  border-radius: 0.5rem;
-  color: var(--text);
-  background: #160f18;
-  font: 400 1rem/1.4 var(--sans);
-}
-
 @media (max-width: 30rem) {
   .library-views {
     display: grid;

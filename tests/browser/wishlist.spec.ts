@@ -7,7 +7,7 @@ test('saves wishes separately, shares a guest copy, and moves gifts to TBR', asy
       writeText: async (value: string) => { sessionStorage.setItem('copied', value); },
     } });
   });
-  await page.goto('/#/bookshelf');
+  await page.goto('/bookshelf');
   const tab = page.getByRole('button', { name: 'Wishlist', exact: true });
   const wishlist = page.locator('#wishlist');
   const share = wishlist.getByRole('button', { name: 'Share wishlist' });
@@ -38,6 +38,9 @@ test('saves wishes separately, shares a guest copy, and moves gifts to TBR', asy
   expect(url.searchParams.get('tag')).toBe('cozyreadin0af-20');
   await share.click();
   const link = await dialog.getByLabel('Wishlist link').inputValue();
+  expect(new URL(link).pathname).toBe('/wishlist');
+  expect(new URL(link).search).toBe('');
+  expect(new URL(link).hash).toMatch(/^#list=/);
   await dialog.getByRole('button', { name: 'Copy link' }).click();
   await expect(dialog.getByText('Link copied.')).toBeVisible();
   expect(await page.evaluate(() => sessionStorage.getItem('copied'))).toBe(link);
@@ -64,7 +67,10 @@ test('saves wishes separately, shares a guest copy, and moves gifts to TBR', asy
   await expect(page.getByText('(paid link)', { exact: true })).toHaveCount(2);
   await expect(page.getByRole('main').getByRole('button')).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await page.goto('/#/wishlist?list=bad');
+  await page.goto('/#/wishlist?' + new URL(link).hash.slice(1));
+  await expect(page).toHaveURL(link);
+  await expect(page.getByRole('heading', { name: 'Снежната кралица' })).toBeVisible();
+  await page.goto('/wishlist#list=bad');
   await expect(page.getByText(/incomplete or invalid/)).toBeVisible();
   await expect(disclosure).toHaveCount(0);
   await expect(page.getByRole('link', { name: /Buy on Amazon/ })).toHaveCount(0);
@@ -82,7 +88,7 @@ test('adds catalog covers and supports native sharing or manual copying', async 
   await page.context().route('https://openlibrary.org/search.json?**', route => route.fulfill({
     json: { docs: [{ key: '/works/OL71W', title: 'The Snowfall', author_name: ['L. Frost'], cover_i: 71 }] },
   }));
-  await page.goto('/#/bookshelf');
+  await page.goto('/bookshelf');
   await page.getByRole('button', { name: 'Add a book' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('searchbox').fill('The Snowfall');

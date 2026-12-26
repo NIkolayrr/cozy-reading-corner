@@ -3,9 +3,25 @@ import {
   type Firestore,
 } from 'firebase/firestore';
 import {
-  finishChange, moveBefore, newBook, orderedBooks, pageChange, statusChange,
-  wishChange, type Book, type BookInput, type Genre, type ReadingStatus, type ShelfData,
+  finishChange, itemId, moveBefore, newBook, orderedItems, pageChange, shelfData, statusChange,
+  wishChange, type Book, type BookDisplay, type BookInput, type Genre, type ReadingStatus, type ShelfData,
 } from './library.ts';
+import { changeOrnament, isOrnament, type Ornament, type OrnamentAction } from './ornaments.ts';
+
+// Layout lives in the shelf order. An upright book still uses its original string ID.
+type Placement = { id: string; display: NonNullable<Book['display']> };
+type Order = (string | Placement | Ornament)[];
+
+function isPlacement(entry: unknown): entry is Placement {
+  if (!entry || typeof entry !== 'object') return false;
+  const { id, display } = entry as Partial<Placement>;
+  return typeof id === 'string' && !id.includes('/') && (display === 'horizontal' || display === 'cover');
+}
+
+function readOrder(value: unknown): Order {
+  if (!Array.isArray(value)) return [];
+  return value.filter(entry => typeof entry === 'string' || isPlacement(entry) || isOrnament(entry));
+}
 
 export function cloudLibrary(db: Firestore, uid: string) {
   const books = collection(db, 'users', uid, 'books');
@@ -14,10 +30,17 @@ export function cloudLibrary(db: Firestore, uid: string) {
 
   function observe(receive: (data: ShelfData) => void, fail: () => void) {
     let items: Book[] | undefined;
-    let order: string[] | undefined;
+    let order: Order | undefined;
     let challenge: string | null = null;
     function emit() {
-      if (items && order) receive({ books: orderedBooks(items, order), challenge });
+      if (!items || !order) return;
+      const placements = new Map(order.filter(isPlacement).map(entry => [entry.id, entry.display]));
+      const placed = items.map(book => {
+        const display = placements.get(book.id);
+        return display ? { ...book, display } : book;
+      });
+      const sorted = orderedItems([...placed, ...order.filter(isOrnament)], order.map(itemId));
+      receive(shelfData(sorted, challenge));
     }
     const options = { includeMetadataChanges: true };
     const stopBooks = onSnapshot(books, options, (snap) => {
@@ -27,7 +50,7 @@ export function cloudLibrary(db: Firestore, uid: string) {
     }, fail);
     const stopSettings = onSnapshot(settings, options, (snap) => {
       if (snap.metadata.fromCache && !order) return;
-      order = snap.data()?.order ?? [];
+      order = readOrder(snap.data()?.order);
       challenge = snap.data()?.challenge ?? null;
       emit();
     }, fail);
@@ -54,7 +77,7 @@ export function cloudLibrary(db: Firestore, uid: string) {
   async function removeWish(id: string) {
     const batch = writeBatch(db);
     batch.delete(ref(id));
-    batch.update(settings, { order: arrayRemove(id) });
+    batch.update(settings, { order: arrayRemove(id, { id, display: 'cover' }, { id, display: 'horizontal' }) });
     await batch.commit();
   }
 
@@ -69,25 +92,33 @@ export function cloudLibrary(db: Firestore, uid: string) {
     });
   }
 
-  function moveBook(id: string, before?: string) {
+  function editOrder<T>(change: (order: Order) => T) {
     return runTransaction(db, async (tx) => {
-      const current = (await tx.get(settings)).data()?.order ?? [];
-      const order = moveBefore(current, id, before);
+      const order = readOrder((await tx.get(settings)).data()?.order);
+      const result = change(order);
       tx.set(settings, { order }, { merge: true });
-      return order;
+      return result;
     });
   }
 
   async function importShelf(legacy: ShelfData) {
     // Retries after interruptions never overwrite a cloud book or its progress.
-    for (let offset = 0; offset < Math.max(legacy.books.length, 1); offset += 100) {
-      const chunk = legacy.books.slice(offset, offset + 100);
+    for (let offset = 0; offset < Math.max(legacy.items.length, 1); offset += 100) {
+      const chunk = legacy.items.slice(offset, offset + 100);
       await runTransaction(db, async (tx) => {
         const prefs = (await tx.get(settings)).data();
-        const existing = await Promise.all(chunk.map((book) => tx.get(ref(book.id))));
-        const fresh = chunk.filter((_, i) => !existing[i].exists());
-        for (const book of fresh) tx.set(ref(book.id), book);
-        if (fresh.length) tx.set(settings, { order: arrayUnion(...fresh.map((book) => book.id)) }, { merge: true });
+        const ids = new Set(readOrder(prefs?.order).map(itemId));
+        const existing = await Promise.all(chunk.map(item =>
+          'title' in item ? tx.get(ref(item.id)).then(doc => doc.exists()) : ids.has(item.id)
+        ));
+        const fresh = chunk.filter((_, i) => !existing[i]);
+        const entries = fresh.map(item => {
+          if ('kind' in item) return item;
+          const { display, ...book } = item;
+          tx.set(ref(book.id), book);
+          return display ? { id: book.id, display } : book.id;
+        });
+        if (entries.length) tx.set(settings, { order: arrayUnion(...entries) }, { merge: true });
         if (offset === 0 && legacy.challenge && !prefs?.challenge) {
           tx.set(settings, { challenge: legacy.challenge }, { merge: true });
         }
@@ -96,7 +127,15 @@ export function cloudLibrary(db: Firestore, uid: string) {
   }
 
   return {
-    observe, addBook, moveWish, removeWish, setPage, moveBook, importShelf,
+    observe, addBook, moveWish, removeWish, setPage, importShelf,
+    moveItem: (id: string, before?: string) => editOrder(order => moveBefore(order, id, before).map(itemId)),
+    setBookDisplay: (id: string, display: BookDisplay) => editOrder(order => {
+      const index = order.findIndex(entry => itemId(entry) === id);
+      if (index < 0 || isOrnament(order[index])) throw new Error('This book is no longer on your bookshelf.');
+      order[index] = display === 'vertical' ? id : { id, display };
+    }),
+    changeOrnament: (ornament: Ornament, action: OrnamentAction) =>
+      editOrder(order => changeOrnament(order, ornament, action)),
     setChallenge: (challenge: string | null) => setDoc(settings, { challenge }, { merge: true }),
     setStatus: (id: string, status: ReadingStatus) => updateDoc(ref(id), statusChange(status)),
     finishBook: (book: Book) => updateDoc(ref(book.id), finishChange(book)),

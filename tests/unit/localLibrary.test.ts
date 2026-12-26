@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { challengeKey, parseLegacyBooks } from '../../src/data/legacy.ts';
-import { libraryKey } from '../../src/data/library.ts';
+import { challengeKey, parseShelfItems } from '../../src/data/legacy.ts';
+import { libraryKey, shelfData } from '../../src/data/library.ts';
 import { localLibrary } from '../../src/data/localLibrary.ts';
 
 function browserShelf() {
@@ -14,7 +14,8 @@ function browserShelf() {
   return {
     storage,
     library: localLibrary(() => storage),
-    books: () => parseLegacyBooks(storage.getItem(libraryKey)),
+    items: () => parseShelfItems(storage.getItem(libraryKey)),
+    books: () => shelfData(parseShelfItems(storage.getItem(libraryKey)), null).books,
   };
 }
 
@@ -25,7 +26,7 @@ test('guest edits retain shelf order, wish status and metadata across storage re
   await assert.rejects(library.setPage(wish.id, 12));
   await assert.rejects(library.removeWish(first.id));
   await library.moveWish(wish.id, 'tbr');
-  await library.moveBook(wish.id, first.id);
+  await library.moveItem(wish.id, first.id);
   await library.setFavorite(first.id, true);
   await library.setRating(first.id, 5);
   await library.setGenre(first.id, 'mystery');
@@ -65,4 +66,30 @@ test('guest progress uses the latest stored book and failures leave it intact', 
   storage.setItem(libraryKey, 'damaged');
   await assert.rejects(library.addBook(book));
   assert.equal(storage.getItem(libraryKey), 'damaged');
+});
+
+test('guest ornaments keep independent positions and never become books', async () => {
+  const { storage, library, books, items } = browserShelf();
+  const first = await library.addBook({ title: 'The Garden', totalPages: 80, shelf: 'next' });
+  const second = await library.addBook({ title: 'Winter Atlas', totalPages: null, shelf: 'next' });
+  const vase = { id: `ornament/${crypto.randomUUID()}`, kind: 'vase', shelf: 'tbr' } as const;
+  const copy = { ...vase, id: `ornament/${crypto.randomUUID()}` };
+  await library.changeOrnament(vase, 'add');
+  await library.changeOrnament(copy, 'add');
+  await library.moveItem(vase.id, second.id);
+  await library.setChallenge('holiday');
+  assert.deepEqual(items(), [first, vase, second, copy]);
+  assert.deepEqual(books(), [first, second]);
+
+  const anotherTab = localLibrary(() => storage);
+  await anotherTab.changeOrnament({ ...vase, kind: 'clock' }, 'edit');
+  await library.changeOrnament(copy, 'remove');
+  assert.deepEqual(items(), [first, { ...vase, kind: 'clock' }, second]);
+  await assert.rejects(anotherTab.changeOrnament(copy, 'edit'));
+  await assert.rejects(library.changeOrnament({ ...vase, id: first.id }, 'remove'));
+  await assert.rejects(library.setPage(vase.id, 12));
+  assert.deepEqual(books(), [first, second]);
+  assert.throws(() => parseShelfItems(JSON.stringify([vase, vase])));
+  assert.throws(() => parseShelfItems(JSON.stringify([{ ...vase, kind: 'unknown' }])));
+  assert.throws(() => parseShelfItems(JSON.stringify([{ ...vase, shelf: 'wishlist' }])));
 });

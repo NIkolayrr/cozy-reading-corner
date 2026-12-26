@@ -1,6 +1,6 @@
 # Reading activity in Firebase Analytics
 
-Each event includes `reader_mode` (`guest` or `account`) and a `page_location` for the Reading Room or My Bookshelf. The app excludes shared wishlist pages, book IDs, titles, authors, search text, page numbers, ratings, email addresses and account IDs from its event payloads.
+Each event includes `reader_mode` (`guest` or `account`) and a `page_location` for the Reading Room or My Bookshelf. The app excludes shared bookshelf and wishlist pages, book IDs, titles, authors, search text, page numbers, ratings, email addresses and account IDs from its event payloads.
 
 ## What to count
 
@@ -21,7 +21,7 @@ Each event includes `reader_mode` (`guest` or `account`) and a `page_location` f
 | Navigation and account | `page_view`, `account_opened`, `sign_in_cancelled`, `sign_in_failed`, `sign_out_failed`, `logout` |
 | Bookshelf | `book_add_opened`, `book_opened`, `book_picked`, `shelf_view_changed`, `shelf_reordered`, `reading_status_changed`, `favorite_added`, `favorite_removed`, `rating_set`, `rating_cleared` |
 | Discovery | `catalog_searched`, `author_suggestions_requested`, `recommendations_requested`, `catalog_failed`, `amazon_link_clicked`, `open_library_link_clicked` |
-| Sharing | `wishlist_share_opened`, `wishlist_previewed`, `share` (copy or native), `wishlist_share_failed` |
+| Sharing | `share` groups successful copies and native shares by `content_type` (bookshelf or wishlist) and `method` (copy or native). Wishlist actions also include `wishlist_share_opened`, `wishlist_previewed` and `wishlist_share_failed`. |
 | Challenges | `challenge_drawn`, `challenge_kept`, `challenge_cleared` |
 | Reading Room | `reading_timer_paused`, `reading_timer_resumed`, `reading_book_selected`, `reading_book_cleared`, `background_motion_changed` |
 

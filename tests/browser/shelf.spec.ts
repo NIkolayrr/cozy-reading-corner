@@ -32,7 +32,7 @@ test('preserves legacy shelves, filters, ratings, progress, and genre themes', a
   await seedBooks(page);
   await page.context().route('https://openlibrary.org/works/OL42W.json', (route) => route.fulfill({ json: { subjects: ['Fantasy'] } }));
   await page.context().route('https://openlibrary.org/works/OL42W/ratings.json', (route) => route.fulfill({ json: { summary: { average: 4.2, count: 125 } } }));
-  await page.goto('/#/bookshelf');
+  await page.goto('/bookshelf');
 
   const current = page.getByRole('region', { name: 'Currently reading' });
   const tbr = page.getByRole('region', { name: 'To be read' });
@@ -87,7 +87,7 @@ test('preserves legacy shelves, filters, ratings, progress, and genre themes', a
 
 test('adds books manually, rearranges the shelf, and chooses unread books', async ({ page, isMobile }) => {
   await seedBooks(page, [legacyBooks[1], legacyBooks[2]]);
-  await page.goto('/#/bookshelf');
+  await page.goto('/bookshelf');
   const unread = page.getByRole('region', { name: 'To be read' });
   await page.getByRole('button', { name: 'Add a book', exact: true }).click();
   const add = page.getByRole('dialog', { name: 'Add a book' });
@@ -148,12 +148,12 @@ test('adds books manually, rearranges the shelf, and chooses unread books', asyn
 
 test('refreshes progress saved in another tab without overwriting an unsaved draft', async ({ page, context }) => {
   await seedBooks(page, [{ ...legacyBooks[0], catalogGenres: ['fantasy'] }]);
-  await page.goto('/#/bookshelf?book=reading');
+  await page.goto('/bookshelf?book=reading');
   const first = page.getByRole('dialog', { name: 'The Lantern Room' });
   await first.getByLabel('Current page').fill('52');
 
   const second = await context.newPage();
-  await second.goto('/#/bookshelf?book=reading');
+  await second.goto('/bookshelf?book=reading');
   const details = second.getByRole('dialog', { name: 'The Lantern Room' });
   await details.getByLabel('Current page').fill('60');
   await details.getByRole('button', { name: 'Save page' }).click();

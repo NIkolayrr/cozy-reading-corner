@@ -1,3 +1,5 @@
+import type { Ornament, OrnamentAction } from './ornaments.ts';
+
 export const libraryKey = 'cozy-reading-corner-library';
 
 export const statuses = { tbr: 'To be read', reading: 'Reading', read: 'Read', wishlist: 'Wishlist' };
@@ -9,6 +11,7 @@ export const genres = {
 
 export type ReadingStatus = keyof typeof statuses;
 export type Genre = keyof typeof genres;
+export type BookDisplay = 'vertical' | 'horizontal' | 'cover';
 
 export interface BookInput {
   title: string;
@@ -24,16 +27,19 @@ export interface BookInput {
 
 export interface Book extends BookInput {
   id: string;
+  display?: Exclude<BookDisplay, 'vertical'>;
   page: number;
   status?: ReadingStatus;
   rating?: number;
   lastReadAt?: number;
 }
 
-export interface ShelfData {
-  books: Book[];
-  challenge: string | null;
+export type ShelfItem = Book | Ornament;
+
+export function shelfData(items: ShelfItem[], challenge: string | null) {
+  return { items, books: items.filter(item => 'title' in item), challenge };
 }
+export type ShelfData = ReturnType<typeof shelfData>;
 
 export interface Library {
   observe(receive: (data: ShelfData) => void, fail: () => void): () => void;
@@ -41,7 +47,9 @@ export interface Library {
   moveWish(id: string, destination: 'wishlist' | 'tbr'): Promise<void>;
   removeWish(id: string): Promise<void>;
   setPage(id: string, page: number): Promise<ReturnType<typeof pageChange>>;
-  moveBook(id: string, before?: string): Promise<string[]>;
+  moveItem(id: string, before?: string): Promise<string[]>;
+  setBookDisplay(id: string, display: BookDisplay): Promise<void>;
+  changeOrnament(ornament: Ornament, action: OrnamentAction): Promise<void>;
   setChallenge(challenge: string | null): Promise<void>;
   setStatus(id: string, status: ReadingStatus): Promise<void>;
   finishBook(book: Book): Promise<void>;
@@ -56,6 +64,11 @@ export function statusOf(book: Book): ReadingStatus {
   if (book.status && Object.hasOwn(statuses, book.status)) return book.status;
   if (book.totalPages && book.page >= book.totalPages) return 'read';
   return book.page > 0 ? 'reading' : 'tbr';
+}
+
+export function currentReads(items: ShelfItem[]) {
+  return items.filter((item): item is Book => 'title' in item && statusOf(item) === 'reading')
+    .sort((a, b) => (b.lastReadAt ?? 0) - (a.lastReadAt ?? 0));
 }
 
 export function genreOf(book: Book): Genre | '' {
@@ -115,15 +128,21 @@ export function wishChange(book: Book | undefined, destination: 'wishlist' | 'tb
   return { status: destination };
 }
 
-export function moveBefore(order: string[], id: string, before?: string) {
-  if (id === before || !order.includes(id)) return order;
-  const next = order.filter((entry) => entry !== id);
-  const index = before ? next.indexOf(before) : -1;
-  next.splice(index < 0 ? next.length : index, 0, id);
-  return next;
+// Cloud order holds book IDs, while guest shelves hold the books themselves.
+export function itemId(item: string | { id: string }) {
+  return typeof item === 'string' ? item : item.id;
 }
 
-export function orderedBooks(books: Book[], order: string[]) {
+export function moveBefore<T extends string | { id: string }>(order: T[], id: string, before?: string) {
+  const from = order.findIndex(entry => itemId(entry) === id);
+  if (id === before || from < 0) return order;
+  const [moved] = order.splice(from, 1);
+  const index = before ? order.findIndex(entry => itemId(entry) === before) : -1;
+  order.splice(index < 0 ? order.length : index, 0, moved);
+  return order;
+}
+
+export function orderedItems<T extends ShelfItem>(items: T[], order: string[]) {
   const positions = new Map(order.map((id, index) => [id, index]));
-  return [...books].sort((a, b) => (positions.get(a.id) ?? Infinity) - (positions.get(b.id) ?? Infinity));
+  return [...items].sort((a, b) => (positions.get(a.id) ?? Infinity) - (positions.get(b.id) ?? Infinity));
 }

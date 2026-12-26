@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { trackEvent } from '../data/analytics.ts';
 import { catalog } from '../data/catalog.ts';
-import { genreOf, genres, pageLabel, statusOf, type Book } from '../data/library.ts';
+import { currentReads, genreOf, genres, pageLabel, type Book } from '../data/library.ts';
 import { useLibrary } from '../shared/useLibrary.ts';
 import { AnimatedListItem } from '../shared/AnimatedListItem.tsx';
 import { enterTransition } from '../shared/motion.ts';
@@ -45,8 +45,7 @@ function useShelfTheme(book: Book | undefined) {
 }
 
 export function CurrentReading({ books, onOpenBook }: { books: Book[]; onOpenBook: (book: Book) => void }) {
-  const reading = books.filter((book) => statusOf(book) === 'reading')
-    .sort((a, b) => (b.lastReadAt ?? 0) - (a.lastReadAt ?? 0));
+  const reading = currentReads(books);
   const theme = useShelfTheme(reading[0]);
 
   return (

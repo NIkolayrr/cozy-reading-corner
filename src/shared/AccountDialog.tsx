@@ -21,7 +21,7 @@ function authMessage(error: unknown) {
 function AccountActions({ onDismiss }: { onDismiss: () => void }) {
   const { account } = useAccount();
   const { user } = account;
-  const hasShelf = account.state === 'ready' && (account.books.length > 0 || account.challenge);
+  const hasShelf = account.state === 'ready' && (account.items.length > 0 || account.challenge);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
 

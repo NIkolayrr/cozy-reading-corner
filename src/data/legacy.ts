@@ -1,12 +1,17 @@
-import { libraryKey, newBook, ratingOf, statusOf, type Book } from './library.ts';
+import { libraryKey, newBook, ratingOf, shelfData, statusOf, type ShelfItem } from './library.ts';
+import { isOrnament } from './ornaments.ts';
 
 export const challengeKey = 'cozy-reading-corner-challenge';
 
-export function parseLegacyBooks(raw: string | null): Book[] {
+export function parseShelfItems(raw: string | null): ShelfItem[] {
   const data = JSON.parse(raw ?? '[]');
   if (!Array.isArray(data)) throw new Error('Invalid library.');
   const ids = new Set<string>();
   return data.map((item) => {
+    if (isOrnament(item) && !ids.has(item.id)) {
+      ids.add(item.id);
+      return { id: item.id, kind: item.kind, shelf: item.shelf };
+    }
     if (!item || typeof item.id !== 'string' || !item.id || item.id.includes('/') || ids.has(item.id)
       || typeof item.title !== 'string' || !item.title || !['next', 'favorites'].includes(item.shelf)
       || (item.author !== undefined && typeof item.author !== 'string')
@@ -15,6 +20,7 @@ export function parseLegacyBooks(raw: string | null): Book[] {
     }
     ids.add(item.id);
     const book = newBook({ ...item, totalPages: item.totalPages ?? null }, item.id);
+    if (item.display === 'horizontal' || item.display === 'cover') book.display = item.display;
     book.page = item.page ?? 0;
     book.status = statusOf({ ...book, status: item.status });
     if (!Number.isSafeInteger(book.page) || book.page < 0 || (book.status === 'wishlist' && book.page !== 0)
@@ -35,10 +41,10 @@ export function readShelfForImport() {
     const raw = localStorage.getItem(libraryKey);
     const challenge = localStorage.getItem(challengeKey);
     if (!raw && !challenge) return null;
-    const books = parseLegacyBooks(raw);
-    if (!books.length && !challenge) return null;
+    const items = parseShelfItems(raw);
+    if (!items.length && !challenge) return null;
     return {
-      books, challenge,
+      ...shelfData(items, challenge),
       clear() {
         if (localStorage.getItem(libraryKey) === raw) localStorage.removeItem(libraryKey);
         if (localStorage.getItem(challengeKey) === challenge) localStorage.removeItem(challengeKey);

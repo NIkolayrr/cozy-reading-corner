@@ -1,4 +1,4 @@
-import { routes } from '../routes.ts';
+import { routes, snapshotUrl } from '../routes.ts';
 import { isCoverId, type Book } from './library.ts';
 
 export type GiftBook = Pick<Book, 'title' | 'author' | 'cover'>;
@@ -12,9 +12,7 @@ export function wishlistLink(books: GiftBook[], location: URL) {
   const data = new TextEncoder().encode(JSON.stringify(snapshot));
   if (data.length > maxLinkLength) return null;
   const payload = btoa(String.fromCharCode(...data)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
-  const url = new URL(location);
-  url.search = '';
-  url.hash = `${routes.wishlist}?list=${payload}`;
+  const url = snapshotUrl(location, routes.wishlist, payload);
   return url.href.length <= maxLinkLength ? url.href : null;
 }
 

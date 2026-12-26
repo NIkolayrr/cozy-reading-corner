@@ -43,7 +43,8 @@ async function installLocalGooglePopup(page: Page) {
 }
 
 export async function signInWithGoogle(page: Page, existingEmail?: string) {
-  await page.goto('/#/bookshelf');
+  // Signing back in on this page should keep the same document and analytics session.
+  if (page.url() !== origin + '/bookshelf') await page.goto('/bookshelf');
   await page.getByRole('button', { name: 'Create an account' }).click();
   const opened = page.waitForEvent('popup');
   await page.getByRole('button', { name: 'Continue with Google' }).click();
